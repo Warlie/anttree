@@ -890,7 +890,26 @@
 			});
 			return list;
 		};
-		var paramsOf = function(fn) { return bagOf(fn); };
+		// Parameter: Kinder im Bag (createfunction, .pedl) — dazu pedl:object_parameter, die
+		// nur ueber den Namen <Methode>.<parameter> zur Methode gehoeren
+		// (ate:SPARQL.request.statement, anttree.js). Gleichnamige nur einmal.
+		var paramsOf = function(fn)
+		{
+			var list = bagOf(fn);
+			if(!fn || !fn.getName) return list;
+			// Parameter haengen ueber rdfs:subPropertyOf an object_parameter, nicht ueber
+			// subClassOf — getSubClasses findet sie nicht. Darum ueber das Register.
+			var prefix = host.nameOf(fn) + '.';
+			var reg = de.auster_gmbh.semanticelement;
+			Object.keys(reg).forEach(function(uri)
+			{
+				if(uri.indexOf(prefix) !== 0 || uri.slice(prefix.length).indexOf('.') >= 0) return;
+				var p = reg[uri] && reg[uri].representation;
+				if(p && typeof p.isSubObjectOf === 'function' && p.isSubObjectOf(PEDL + 'object_parameter')
+					&& list.indexOf(p) < 0) list.push(p);
+			});
+			return list;
+		};
 
 		var PIPE = PEDL + 'pipe';
 		var wires = [];   // {a:{sym,port,index}, b:{sym,port,index}} — Rueckgabe->Pipe, Pipe->Parameter
@@ -1133,7 +1152,12 @@
 				// kleines Plus: Liste der Methoden — startet kein Verschieben
 				var plus = host.button('ate-editor-symbol-add', '+', function()
 				{
-					var ownFns = bagOf(sym.cls);
+					// eigen: im Bag oder ueber den Namen <Klasse>.<methode>; geerbt nur ueber subClassOf
+					var ownPrefix = host.nameOf(sym.cls).split('#').pop() + '.';
+					var ownFns = bagOf(sym.cls).concat(methodsOf(sym.cls).filter(function(f)
+					{
+						return host.nameOf(f).split('#').pop().indexOf(ownPrefix) === 0;
+					}));
 					var items = methodsOf(sym.cls).map(function(fn)
 					{
 						var ps = paramsOf(fn);
