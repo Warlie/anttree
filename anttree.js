@@ -1196,10 +1196,17 @@
 		// Die Pipe meldet ein Kind mit convert() selbst als Wandler an (pedl.js).
 		var DOMAIN = 'http://www.w3.org/2000/01/rdf-schema#domain';
 		var RANGE  = 'http://www.w3.org/2000/01/rdf-schema#range';
+		var FM_IN = PEDL + 'fm_in', FM_OUT = PEDL + 'fm_out';
 		var typeOf = function(c, prop)
 		{
-			var e = c.output && c.output[prop];
-			return (e && e.length && e[0].successor) ? e[0].successor : null;
+			// formal zuerst: fm_in statt domain, fm_out statt range
+			var props = prop === DOMAIN ? [FM_IN, DOMAIN] : prop === RANGE ? [FM_OUT, RANGE] : [prop];
+			for(var i = 0; i < props.length; i++)
+			{
+				var e = c.output && c.output[props[i]];
+				if(e && e.length && e[0].successor) return e[0].successor;
+			}
+			return null;
 		};
 		var converters = function()
 		{
@@ -4605,6 +4612,17 @@ helpvar.getNewBagEntryEvent  = function(event)
 	'http://www.w3.org/2000/01/rdf-schema#range',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#CSV' );
 
+	// Formal (2026-11-29): was der Wandler nimmt und gibt — pedl:fm_in / pedl:fm_out wie in
+	// qPortal. domain/range bleiben daneben stehen.
+	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL_to_CSV',
+	'http://www.w3.org/2006/05/pedl-lib#fm_in',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQLResult' );
+	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL_to_CSV',
+	'http://www.w3.org/2006/05/pedl-lib#fm_out',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#CSV' );
+
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
 	function(som)
 	{
@@ -4622,8 +4640,28 @@ helpvar.getNewBagEntryEvent  = function(event)
 				to_type   = succ ? succ.getName() : message.getRequester().toString();
 		};
 
-		mysom.currentObject.getFromType = function() { return from_type; };
-		mysom.currentObject.getToType   = function() { return to_type; };
+		// Ein Exemplar (<ate:SPARQL_to_CSV/> in einer Pipe) sieht domain/range der Klasse
+		// nicht — die Pipe meldete es darum nie als Wandler an. Jetzt: eigene Angabe, sonst
+		// pedl:fm_in/fm_out ueber die Klasse (superObj-Kette), sonst domain/range dort.
+		var formal = function(props)
+		{
+			for(var x = mysom.currentObject, g = 0; x && g < 20; x = x.superObj, g++)
+				for(var i = 0; i < props.length; i++)
+				{
+					var e = x.output && x.output[props[i]];
+					if(e && e.length && e[0].successor)
+						return e[0].successor.getName ? e[0].successor.getName() : String(e[0].successor);
+				}
+			return null;
+		};
+		mysom.currentObject.getFromType = function()
+		{
+			return from_type || formal(['http://www.w3.org/2006/05/pedl-lib#fm_in', 'http://www.w3.org/2000/01/rdf-schema#domain']);
+		};
+		mysom.currentObject.getToType = function()
+		{
+			return to_type || formal(['http://www.w3.org/2006/05/pedl-lib#fm_out', 'http://www.w3.org/2000/01/rdf-schema#range']);
+		};
 
 		mysom.currentObject.convert = function(sparqlResult)
 		{

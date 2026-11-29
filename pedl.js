@@ -764,6 +764,12 @@
 		sw.createFullBagEntry(1, PROPERTY, P + 'hasCodeResource', 'pedl:hasCodeResource',
 			'where the code of an element lives', PROPERTY);
 
+		// Formale Methoden (qPortal 3.2.18): was hineingeht, was herauskommt. Worauf sie
+		// zeigen, ist offen (STW) — Verweis (rdf:resource) oder Text. Eine andere Dimension
+		// als ate:i_* (grafische Struktur): hier geht es darum, welche Daten wohin duerfen.
+		sw.createFullBagEntry(1, PROPERTY, P + 'fm_in',  'pedl:fm_in',  'formal method: what goes in',  PROPERTY);
+		sw.createFullBagEntry(1, PROPERTY, P + 'fm_out', 'pedl:fm_out', 'formal method: what comes out', PROPERTY);
+
 		var DC = 'http://purl.org/dc/terms/#';            // so wie full_URI() es zusammensetzt
 		var DESC = 'http://www.trscript.de/2026/pedl-desc#';
 		['title', 'identifier', 'description', 'creator'].forEach(function(n)
