@@ -1155,12 +1155,47 @@
   			})(ill, myGraphicBag);
   			built[p] = true;
   		};
+  		// Seitennummern im Balken oben (<g id="page_numbers">), nur bei mehr als einer Seite.
+  		var drawNumbers = function()
+  		{
+  			var slot = document.getElementById('page_numbers');
+  			if(!slot) return;
+  			while(slot.firstChild) slot.removeChild(slot.firstChild);
+  			if(shown < 0 || listOfIllustrations.length < 2) return;
+  			var NS = 'http://www.w3.org/2000/svg';
+  			listOfIllustrations.forEach(function(ill, i)
+  			{
+  				var g = document.createElementNS(NS, 'g');
+  				g.setAttribute('class', 'ate-page-number' + (i === shown ? ' ate-page-current' : ''));
+  				g.setAttribute('data-page', i);
+  				g.setAttribute('transform', 'translate(' + (350 + i * 28) + ',2)');
+  				g.style.cursor = 'pointer';
+  				var r = document.createElementNS(NS, 'rect');
+  				r.setAttribute('width', '22'); r.setAttribute('height', '14'); r.setAttribute('rx', '3');
+  				r.setAttribute('fill', i === shown ? '#bac04f' : '#264e87');
+  				r.setAttribute('stroke', '#ffffff'); r.setAttribute('stroke-width', '1');
+  				g.appendChild(r);
+  				var t = document.createElementNS(NS, 'text');
+  				t.setAttribute('x', '11'); t.setAttribute('y', '11');
+  				t.setAttribute('text-anchor', 'middle');
+  				t.setAttribute('font-size', '11'); t.setAttribute('font-family', 'sans-serif');
+  				t.setAttribute('fill', '#ffffff');
+  				t.textContent = String(i + 1);
+  				g.appendChild(t);
+  				var tip = document.createElementNS(NS, 'title');
+  				tip.textContent = ill.getName ? ill.getName() : String(ill);
+  				g.appendChild(tip);
+  				g.addEventListener('click', function(ev){ ev.stopPropagation(); mysom.currentObject.showIllustration(i); });
+  				slot.appendChild(g);
+  			});
+  		};
   		var showPage = function(p)
   		{
   			if(!built[p]) buildPage(p); else listOfIllustrations[p].show();
   			nestedApps = pageApps[p];
   			activateApps();
   			shown = p;
+  			drawNumbers();
   		};
   		var hidePage = function()
   		{
@@ -1169,6 +1204,7 @@
   			nestedApps = pageApps[shown] || [];
   			deactivateApps();
   			shown = -1;
+  			drawNumbers();
   		};
 
   		mysom.currentObject.setPage = function( num ){ page = num;}

@@ -1551,6 +1551,28 @@
 //'objectinfo'
 		mysvg.setID('objectinfo');
 		mycontainer.add(mysvg);
+
+		// Eingelassener Platz fuer die Seitennummern (2026-11-29): ein benannter <g>,
+		// der mit dem Balken ausfaehrt. Gefuellt vom GraphicManager (Seiten des Themas).
+		mycontainer.add((function(parent)
+		{
+			var g = null, mt = [0, 0];
+			return {
+				init: function()
+				{
+					g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+					g.setAttribute('id', 'page_numbers');
+					g.setAttribute('class', 'ate-page-numbers');
+					parent.appendChild(g);
+				},
+				maintransit: function(x, y) { mt = [x, y]; },
+				alter: function() { if(g) g.setAttribute('transform', 'translate(' + mt[0] + ',' + mt[1] + ')'); },
+				transit: function() {},
+				remove: function() { if(g && g.parentNode) g.parentNode.removeChild(g); },
+				getID: function() { return 'page_numbers'; },
+				toString: function() { return '[page_numbers]'; }
+			};
+		})(parentObj));
 			
 		mybag.add(mycontainer);
 			
