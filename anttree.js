@@ -391,8 +391,9 @@
 	*
 	*	Der Baum (rdfs:subClassOf):
 	*	ate:visualisation_element
-	*	├─ ate:ve_container    haelt andere Elemente        (ate:App)
-	*	└─ ate:ve_builder      baut, was an seine Stelle tritt (ate:Construct)
+	*	└─ ate:ve_app              alle Apps (STW: spaeter weiter auffaechern)
+	*	   ├─ ate:ve_container     haelt andere Elemente           (ate:App)
+	*	   └─ ate:ve_builder       baut, was an seine Stelle tritt (ate:Construct)
 	*
 	*	Vorerst im Code (STW: erst komplett ueber Code, dann in Elemente auslagern);
 	*	die Namen bleiben, wenn die Aussagen spaeter ins Dokument wandern.
@@ -406,10 +407,12 @@
 
 		sw.createFullBagEntry(1, OWL_CLASS, ATE + 'visualisation_element', 'ate:visualisation_element',
 			'root of the kinds of visual elements', OWL_CLASS);
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_container', 'ate:ve_container',
-			'holds and arranges other elements', ATE + 'visualisation_element');
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_builder', 'ate:ve_builder',
-			'builds what takes its place', ATE + 'visualisation_element');
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_app', 'ate:ve_app',
+			'all apps; fanned out below', ATE + 'visualisation_element');
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_container', 'ate:ve_container',
+			'holds and arranges other elements', ATE + 've_app');
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'ate:ve_builder',
+			'builds what takes its place', ATE + 've_app');
 
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_am', 'ate:i_am',
 			'what an element is: a node of ate:visualisation_element', RDF_PROPERTY);
