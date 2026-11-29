@@ -39,6 +39,7 @@ de.auster_gmbh.OntologyLoader = class {
                     const fixed = de.auster_gmbh.library.xml_util.fixMissingNamespaces(xhr.responseText);
                     const doc = new DOMParser().parseFromString(fixed, 'application/xml');
                     if (doc.documentElement.nodeName !== 'parsererror') {
+                        this.#nameIfAnonymous(doc, uri);
                         this.#cache.set(uri, doc);
                         const imports = this.#extractImports(doc);
                         // only track deps that aren't already loaded — keeps topoSort clean
@@ -62,6 +63,22 @@ de.auster_gmbh.OntologyLoader = class {
         };
 
         xhr.send('modus=ONTOLOGY&URI=' + encodeURIComponent(uri));
+    }
+
+    // Ein Dokument ohne owl:Ontology (etwa eine .pedl) bekommt hier eines mit der
+    // URI, unter der es angefragt wurde (2026-11-29) — nur im Browser, die Datei
+    // bleibt, wie sie ist. Ohne es bricht der Aufbau mit "ontology was not found" ab.
+    #nameIfAnonymous(doc, uri) {
+        const OWL = 'http://www.w3.org/2002/07/owl';
+        const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns';
+        if (doc.getElementsByTagNameNS(OWL, 'Ontology').length > 0) return;
+        const root = doc.documentElement;
+        if (!root.lookupPrefix(OWL)) root.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:owl', OWL);
+        if (!root.lookupPrefix(RDF)) root.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:rdf', RDF);
+        const ont = doc.createElementNS(OWL, 'owl:Ontology');
+        ont.setAttributeNS(RDF, 'rdf:about', uri);
+        root.insertBefore(ont, root.firstChild);
+        console.info('[OntologyLoader] ohne owl:Ontology, benannt als', uri);
     }
 
     #extractImports(doc) {
