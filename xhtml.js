@@ -426,7 +426,7 @@ de.auster_gmbh.semanticelement['http://www.w3.org/1999/xhtml#span'] = function(n
 		
 		mysom.currentObject.getNewBagEntryEvent = function(type, message)
 		{
-		alert(message.getRequester());
+		console.warn(message.getRequester());
 		}
 		
 		mysom.currentObject.getNewPropertyEvent = function(type, message)
@@ -490,7 +490,7 @@ de.auster_gmbh.semanticelement['http://www.w3.org/1999/xhtml#span'] = function(n
 		
 		mysom.currentObject.getNewBagEntryEvent = function(type, message)
 		{
-		alert(message.getRequester());
+		console.warn(message.getRequester());
 		}
 		
 		mysom.currentObject.getNewPropertyEvent = function(type, message)

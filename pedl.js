@@ -669,7 +669,7 @@
  		}
  		catch(err2)
  		{
- 		alert('mist' + err2);
+ 		console.warn('mist' + err2);
  		}
 		
 		}

@@ -488,7 +488,7 @@ de.auster_gmbh.library.language.language_node = function languare_node(reduce_ch
    if(!alt)
    alt = edge;
    else
-   alert("alt overwritten");
+   console.warn("alt overwritten");
    }
    else
    {
@@ -570,7 +570,7 @@ de.auster_gmbh.library.language.language_node = function languare_node(reduce_ch
    if(!fin && alt)fin = alt.compute_element(elem);
       
    /* TODO Throw */   
-   if(!fin)alert("fehler " + elem[0] + " konnte nicht verarbeitet werden");
+   if(!fin)console.warn("fehler " + elem[0] + " konnte nicht verarbeitet werden");
    
    return true;
    
@@ -606,7 +606,7 @@ de.auster_gmbh.library.language.language_node = function languare_node(reduce_ch
              variable = variable[0];
              return this.exact_deep(variable,deep + 1, max_deep);
            }
-           alert(typeof variable[0]);
+           console.warn(typeof variable[0]);
            return arr_var;
          }
          else
@@ -655,7 +655,7 @@ de.auster_gmbh.library.language.language_edge = function language_edge(from, to)
 
 	console.debug( arguments);
 	if(arguments.length > 2)
-        { //alert("neues funktionelles Element");
+        { //console.warn("neues funktionelles Element");
           for(var i = 0;i < (arguments.length - 2);i++)
           {
           	  
@@ -1169,7 +1169,7 @@ var collectFromObject = function(subject, predicate, object)
 return true;
 /*
 var funct_list = new Array();
-funct_list[0] = function(subject, predicate, object, obj_list){ alert(0); } 
+funct_list[0] = function(subject, predicate, object, obj_list){ console.warn(0); } 
 funct_list[1] = function(subject, predicate, object, obj_list)
 {
 
@@ -1191,8 +1191,8 @@ funct_list[1] = function(subject, predicate, object, obj_list)
  
  } 
  
-funct_list[2] = function(subject, predicate, object, obj_list){ alert(2); } 
-funct_list[3] = function(subject, predicate, object, obj_list){ alert(3); } 
+funct_list[2] = function(subject, predicate, object, obj_list){ console.warn(2); } 
+funct_list[3] = function(subject, predicate, object, obj_list){ console.warn(3); } 
 funct_list[4] = function(subject, predicate, object, obj_list){
 
  var rec = collectFromPredicate("subject", predicate, object );
@@ -1212,9 +1212,9 @@ funct_list[4] = function(subject, predicate, object, obj_list){
  return rec;
  
  } 
-funct_list[5] = function(subject, predicate, object, obj_list){ alert(5); } 
-funct_list[6] = function(subject, predicate, object, obj_list){ alert(6); } 
-funct_list[7] = function(subject, predicate, object, obj_list){ alert(7); } 
+funct_list[5] = function(subject, predicate, object, obj_list){ console.warn(5); } 
+funct_list[6] = function(subject, predicate, object, obj_list){ console.warn(6); } 
+funct_list[7] = function(subject, predicate, object, obj_list){ console.warn(7); } 
 
  
  completed_Array(base, prefix, where);

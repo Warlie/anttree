@@ -268,7 +268,7 @@
 			}
 			/*else
 			{
-				alert(activateGraph.getName() + ':Graph has no append Node!' + activateGraph.bag_many());
+				console.warn(activateGraph.getName() + ':Graph has no append Node!' + activateGraph.bag_many());
 			}*/
 		
 		}
@@ -293,7 +293,7 @@
 			}
 			/*else
 			{
-				alert(activateGraph.getName() + ':Graph has no append Node!' + activateGraph.bag_many());
+				console.warn(activateGraph.getName() + ':Graph has no append Node!' + activateGraph.bag_many());
 			}*/
 		
 		}
@@ -305,7 +305,7 @@
 			if(message.getRequester().getName() == 'http://www.auster-gmbh.de/2010/08/anttree-lib#willBeRealizedBy')
 				technicalGraph = message.getRequester();
 			if(message.getRequester().getName() == 'http://www.auster-gmbh.de/2010/08/anttree-lib#onActivateFires')
-				alert("jo (184)");
+				console.warn("jo (184)");
 		}
 		
 		mysom.currentObject.getNewPropertyEvent = function(type, message)
@@ -317,7 +317,7 @@
 			if(message.getRequester().getName() == 'http://www.auster-gmbh.de/2010/08/anttree-lib#willBeRealizedBy')
 				technicalGraph = message.getRequester().successor;
 			if(message.getRequester().getName() == 'http://www.auster-gmbh.de/2010/08/anttree-lib#onActivateFires')
-				alert("jo (196)");
+				console.warn("jo (196)");
 		}
  	}
  	);
@@ -562,7 +562,7 @@
  	
  	 	mysom.currentObject.onActivate = function( type , message )
   		{
-			alert('http://www.auster-gmbh.de/2010/08/anttree-lib#findContactApplication');
+			console.warn('http://www.auster-gmbh.de/2010/08/anttree-lib#findContactApplication');
 		}
  	
  	});
@@ -577,7 +577,7 @@
  	
  	 	mysom.currentObject.onActivate = function( type , message )
   		{
-			alert('http://www.auster-gmbh.de/2010/08/anttree-lib#findContactApplication');
+			console.warn('http://www.auster-gmbh.de/2010/08/anttree-lib#findContactApplication');
 		}
  	
  	});
@@ -882,7 +882,7 @@
  		}
  		catch(err2)
  		{
- 		alert('mist' + err2);
+ 		console.warn('mist' + err2);
  		}
  		//de.auster_gmbh.Controlcenter.callURI(load_doc);
  		
@@ -1055,7 +1055,7 @@
  		}
  		catch(err2)
  		{
- 		alert('mist' + err2);
+ 		console.warn('mist' + err2);
  		}
  		//de.auster_gmbh.Controlcenter.callURI(load_doc);
  		
@@ -1738,7 +1738,7 @@ helpvar.getNewBagEntryEvent  = function(event)
  	  	mysom.currentObject.onActivate = function( type , message )
   		{
 
-  		alert(mysom);
+  		console.warn(mysom);
 
 		}
 			
@@ -1750,10 +1750,10 @@ helpvar.getNewBagEntryEvent  = function(event)
 		
 		mysom.currentObject.getNewBagEntryEvent = function(type, message)
 		{
-		alert(message.getRequester().getName());
+		console.warn(message.getRequester().getName());
 			if(message.getRequester().getName() == 'http://www.w3.org/2000/svg#x')
 			{
-			alert(message.getRequester().successor.toString());
+			console.warn(message.getRequester().successor.toString());
 			mysom.currentObject.transit(message.getRequester().successor.toString());
 			}
 		
@@ -1829,10 +1829,10 @@ helpvar.getNewBagEntryEvent  = function(event)
 		
 		mysom.currentObject.getNewBagEntryEvent = function(type, message)
 		{
-		alert("booh");
+		console.warn("booh");
 			if(message.getRequester().getName() == 'http://www.w3.org/2000/svg#x')
 			{
-			alert(message.getRequester().successor.toString());
+			console.warn(message.getRequester().successor.toString());
 			mysom.currentObject.transit(message.getRequester().successor.toString());
 			}
 		
@@ -2008,14 +2008,14 @@ helpvar.getNewBagEntryEvent  = function(event)
 		}
 		else
 		{
-			alert('needs a http://www.auster-gmbh.de/2010/08/anttree-lib#TreeContext ');
+			console.warn('needs a http://www.auster-gmbh.de/2010/08/anttree-lib#TreeContext ');
 		}
 		
  	  	}
 		
 		mysom.currentObject.onClick = function( type , message )
   		{
-		alert('jo, klappt noch');
+		console.warn('jo, klappt noch');
 		var foundNode = de.auster_gmbh.library.tools.FINDSPECIFICNODE(mysom.currentObject
 		,'http://www.auster-gmbh.de/2010/08/anttree-lib#GraphicManager');
   		
@@ -2028,7 +2028,7 @@ helpvar.getNewBagEntryEvent  = function(event)
 		}
 		else
 		{
-			alert('needs a supportbag ');
+			console.warn('needs a supportbag ');
 		}
 
 		}

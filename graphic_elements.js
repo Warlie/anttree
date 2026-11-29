@@ -3695,7 +3695,7 @@ de.auster_gmbh.graphicelement.special.ClickIt_TopTree_Panel  = function(node, ca
  		if(visualisationNode)
  		visualisationNode.setDefsID(id);
  		else
- 		alert('needs a visualisationnode');
+ 		console.warn('needs a visualisationnode');
  	}
  	
  	this.setVisualisation = function(visalisation)

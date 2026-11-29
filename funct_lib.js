@@ -447,7 +447,7 @@ de.auster_gmbh.library.tools.tripleElement.const.TEXT_ELEMENT = 3;
 					if(element)console.debug(element.innerID + "(" + this.innerID + ", (" + x[i].getAttributeNS( 'http://www.w3.org/1999/02/22-rdf-syntax-ns', 'resource' ) + "))");
 					}
 					catch(err) {
-					alert(err.message);
+					console.warn(err.message);
     				}
 */
 // Connections deferred because the target object wasn't registered yet at processing time.
@@ -1231,7 +1231,7 @@ de.auster_gmbh.library.access.ajaxConnection = {
 	
 	 	if(this.failcount >= 10)
  	 	{
- 	 	alert("abort on URI:" + this.workstack[this.request_index['workstack']] + ' (' + this.request_index['workstack'] + ')');
+ 	 	console.warn("abort on URI:" + this.workstack[this.request_index['workstack']] + ' (' + this.request_index['workstack'] + ')');
  	 	window.clearInterval(de.auster_gmbh.library.access.ajaxConnection.loadprocess);
 		de.auster_gmbh.library.access.ajaxConnection.loadprocess = undefined;
  	 	this.request_index['workstack'] = this.workstack.length ;
@@ -1416,7 +1416,7 @@ Inhalt unklar, die Methode gehoert zu einem Object qPComObject
 			}
 			else
 			{
-				alert('technical problems (Zeile 923, funct.lib.js)');
+				console.warn('technical problems (Zeile 923, funct.lib.js)');
 			}
 			
  		},
@@ -1475,7 +1475,7 @@ Inhalt unklar, die Methode gehoert zu einem Object qPComObject
       		{
 
       					xmldoc = new de.auster_gmbh.library.parser.csv(text,';',"\n");
-      					alert("ist csv (Zeile 994, funct_lib.js)");
+      					console.warn("ist csv (Zeile 994, funct_lib.js)");
 
 
       		}
@@ -2440,7 +2440,7 @@ de.auster_gmbh.library.controlelements.create_graph_field =  function( message, 
 			for(it = 0 ;it < nodemany; it++)
 			{	
 				if(!semweb.moveinWeb(1,'http://www.w3.org/2002/07/owl#imports',it,false))
-				alert('error');
+				console.warn('error');
 				
 				dataArray[dataArray.length] = new Array();	
 				

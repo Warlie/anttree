@@ -506,7 +506,6 @@
                    	    	case 'shogra': type = 2;
                    	break;
                    	        case 'shoall': type = 3;
-                   	        alert('jo');
                    	break;
 			}
   			
@@ -1905,7 +1904,7 @@
 			for (testme = 0 ; listofelements.length > testme; testme++)
 			{
 			
-				alert(listofelements[testme].getID() );
+				console.warn(listofelements[testme].getID() );
 			}
 			*/
 		}

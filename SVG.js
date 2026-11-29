@@ -603,14 +603,14 @@ helpvar.getNewBagEntryEvent  = function(event)
 		
 		mysom.currentObject.getNewBagEntryEvent = function(type, message)
 		{		
-			alert("wuhu");
+			console.warn("wuhu");
 		}
 		/*
 		i cant remember this concept. Need to be recordnized.
 		*/
 		mysom.currentObject.getNewContainerEntryEvent = function(type, message)
 		{
-		alert("wuhu");
+		console.warn("wuhu");
 		var URI =  this;
 		 
 		while (URI.container.length > 0)
@@ -639,14 +639,14 @@ helpvar.getNewBagEntryEvent  = function(event)
  		}
  		catch(err2)
  		{
- 		alert('mist' + err2);
+ 		console.warn('mist' + err2);
  		}
 		
 		}
 		
 		mysom.currentObject.onInterval_event = function(element)
  		{
- 		  alert("wuhu");
+ 		  console.warn("wuhu");
  		  
  		  if (this.container.length > 0)
  	  	  {
@@ -657,12 +657,12 @@ helpvar.getNewBagEntryEvent  = function(event)
  		}
 		
 		mysom.currentObject.getNewPropertyEvent = function(type, message)
-		{alert("wuhu");
+		{console.warn("wuhu");
 		//alert("script/getNewPropertyEvent");
 		}
 		
 		mysom.currentObject.onActivate = function( type , message )
-  		{alert("wuhu");
+  		{console.warn("wuhu");
   		//alert("script/onActivate");
  		}
  		

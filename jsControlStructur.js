@@ -196,7 +196,7 @@ de.auster_gmbh.Controlcenter = function Controlcenter (semweb,control)
  			/* x is a list of childnodes */
       			var x = null;
       			var ont = de.auster_gmbh.semanticelement.tools.find_ontology(root);
-       			if(!ont){ alert('ontology was not found!'); return; }
+       			if(!ont){ console.warn('ontology was not found!'); return; }
 
       			console.log("Load " + ont[0]['about']);
       			var newOntology = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz(ont[0]['namespace'] + '#' + ont[0]['name']);
@@ -280,7 +280,7 @@ de.auster_gmbh.Controlcenter = function Controlcenter (semweb,control)
  		&& 
  		collection.colVal(i,'stamp') != '')
  		{
-			alert(collection.colVal(i,'ns')); 
+			console.warn(collection.colVal(i,'ns')); 
 			
 			//this.p_tags			
  		}
@@ -289,7 +289,7 @@ de.auster_gmbh.Controlcenter = function Controlcenter (semweb,control)
  		&& 
  		collection.colVal(i,'stamp') == '')
  		{
- 			alert("folgeknoten");
+ 			console.warn("folgeknoten");
  		}
 
 		
