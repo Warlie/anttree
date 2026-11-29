@@ -163,11 +163,11 @@ de.auster_gmbh.semanticelement['http://www.w3.org/1999/xhtml#span'] = function(n
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#script',
+	'http://www.w3.org/2006/05/pedl-lib#script',
 	'http://www.w3.org/1999/xhtml#script',
 	'xhtml:script',
 	'contains a executable script',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#script');
+	'http://www.w3.org/2006/05/pedl-lib#script');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.w3.org/1999/xhtml#script', 

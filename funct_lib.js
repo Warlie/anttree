@@ -1043,7 +1043,7 @@ de.auster_gmbh.library.pedl.createfunction = function(pedl_class, functionURI, p
 		var container = null;
 		var param = null;
 		var func = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz(
-			'http://www.auster-gmbh.de/2006/05/pedl-lib#Instance-Function');
+			'http://www.w3.org/2006/05/pedl-lib#Instance-Function');
 
  			
 		var graph = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz( 
@@ -1052,14 +1052,14 @@ de.auster_gmbh.library.pedl.createfunction = function(pedl_class, functionURI, p
 		
 
 		if(functionality != undefined)
-		de.auster_gmbh.semanticelement.semantic_web.setGraphLiteralObj(func, 'http://www.auster-gmbh.de/2006/05/pedl-lib#script', text );
+		de.auster_gmbh.semanticelement.semantic_web.setGraphLiteralObj(func, 'http://www.w3.org/2006/05/pedl-lib#script', text );
 			
 		de.auster_gmbh.semanticelement.semantic_web.setGraphLiteralObj(func,'http://www.w3.org/2000/01/rdf-schema#label',functionName);
 		
 		for(var i = 0;param_URI_array.length > i; i++)
 		{
 			param = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz(
-			'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+			'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 			
 			graph = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz( 
 			de.auster_gmbh.semanticelement.semantic_web.definitionTag );
@@ -1103,7 +1103,7 @@ de.auster_gmbh.library.pedl.callFunction = function(pedl_class, functionURI)
 		
 		for(var i = 0;pedl_class.bag.length > i;i++)
 		{
-			if(pedl_class.bag[i].getName() == 'http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction')
+			if(pedl_class.bag[i].getName() == 'http://www.w3.org/2006/05/pedl-lib#hasFunction')
 			{
 			relation = pedl_class.bag[i];
 			break;
@@ -1113,14 +1113,14 @@ de.auster_gmbh.library.pedl.callFunction = function(pedl_class, functionURI)
 		if(relation == undefined)
 		{
 			relation = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz(
-			'http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction');
+			'http://www.w3.org/2006/05/pedl-lib#hasFunction');
 			pedl_class.add(relation);
 		}
 
 		for(i = 0;relation.bag.length > i;i++)
 		{
 			
-			if(relation.bag[i].getName() == 'http://www.auster-gmbh.de/2006/05/pedl-lib#Functions')
+			if(relation.bag[i].getName() == 'http://www.w3.org/2006/05/pedl-lib#Functions')
 			{
 			
 			container = relation.bag[i];
@@ -1131,7 +1131,7 @@ de.auster_gmbh.library.pedl.callFunction = function(pedl_class, functionURI)
 		if(container == undefined)
 		{
 			container = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz(
-			'http://www.auster-gmbh.de/2006/05/pedl-lib#Functions');
+			'http://www.w3.org/2006/05/pedl-lib#Functions');
 			relation.add(container);
 		}
 		

@@ -8,7 +8,7 @@
  	de.auster_gmbh.semanticelement.semantic_web.setGraphLiteral(1,'http://www.w3.org/2000/01/rdf-schema#label','Anttree');
  	//de.auster_gmbh.semanticelement.semantic_web.setGraphLiteral(1,'http://www.w3.org/2000/01/rdf-schema#comment','Program Element Definition Language');
  	
- 	de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.auster-gmbh.de/2006/05/pedl-lib',2);
+ 	de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.w3.org/2006/05/pedl-lib',2);
  	de.auster_gmbh.semanticelement.semantic_web.setGraphObj( 'http://www.w3.org/2002/07/owl#imports' );
  	
  	de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.w3.org/2000/svg',2);
@@ -31,7 +31,7 @@
  	de.auster_gmbh.semanticelement.semantic_web.setGraphLiteral(1,'http://www.w3.org/2000/01/rdf-schema#label','Anttree.elements');
 
  	
- 	//de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.auster-gmbh.de/2006/05/pedl-lib',2);
+ 	//de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.w3.org/2006/05/pedl-lib',2);
  	//de.auster_gmbh.semanticelement.semantic_web.setGraphObj( 'http://www.w3.org/2002/07/owl#imports' );
  	
  	//de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.w3.org/2000/svg',2);
@@ -781,7 +781,7 @@
 		host.behavior(som);
 		var me = som.currentObject;
 		var appActivate = me.onActivate;
-		var PEDL = 'http://www.auster-gmbh.de/2006/05/pedl-lib#';
+		var PEDL = 'http://www.w3.org/2006/05/pedl-lib#';
 
 		var pedlClasses = function()
 		{
@@ -1284,11 +1284,11 @@
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#GraphicManager',
 	'ate:GraphicManager',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
  	
  	var Graphicmanager = de.auster_gmbh.semanticelement.semantic_web.getRef2();
  	
@@ -2110,19 +2110,19 @@
 	// ate:SPARQLResult — pedl:Datatype for the result set returned by SPARQL.request
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Datatype',
+	'http://www.w3.org/2006/05/pedl-lib#Datatype',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQLResult',
 	'ate:SPARQLResult',
 	'Result set from a SPARQL query — variable map of SemanticResult arrays',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Datatype');
+	'http://www.w3.org/2006/05/pedl-lib#Datatype');
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL',
 	'ate:SPARQLobject',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
  	
  	var Graphicmanager = de.auster_gmbh.semanticelement.semantic_web.getRef2();
  	
@@ -2191,15 +2191,15 @@
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.request',
 	'ate:SPARQL.request',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.request',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQLResult' );
 
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
@@ -2218,11 +2218,11 @@
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.request.statement',
 	'ate:SPARQL.request.statement',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
 	function(som)
@@ -2233,19 +2233,19 @@
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.getResult',
 	'ate:SPARQL.getResult',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Result',
+	'http://www.w3.org/2006/05/pedl-lib#Result',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.request-res',
 	'ate:SPARQL.request-res',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Result');
+	'http://www.w3.org/2006/05/pedl-lib#Result');
 	
 //------------------------------------------------------------------------
 
@@ -2408,11 +2408,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 */	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#System_Information_Resource',
 	'System_Information_Resource',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 	
 	
 	de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.auster-gmbh.de/2010/08/anttree-lib/elements/data',1);
@@ -2465,91 +2465,91 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.result',
 	'ate:client.result',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.sparql',
 	'ate:client.sparql',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.swappointer();
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.sparql.statement',
 	'ate:client.sparql.statement',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setRef1(class_obj);
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.many',
 	'ate:client.many',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.setPos',
 	'ate:client.setPos',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.swappointer();
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.setPos.num',
 	'ate:client.setPos.num',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setRef1(class_obj);
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.first',
 	'ate:client.first',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.last',
 	'ate:client.last',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.next',
 	'ate:client.next',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#client.prev',
 	'ate:client.prev',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setRef1(bottom);
 	
@@ -2569,43 +2569,43 @@ helpvar.getNewBagEntryEvent  = function(event)
  	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#server.datatlink',
 	'ate:server.datatlink',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#server.result_CSV',
 	'ate:server.result_CSV',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#server.sparql',
 	'ate:server.sparql',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#server.many',
 	'ate:server.many',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#server.order_document',
 	'ate:server.order_document',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
  	
  	de.auster_gmbh.semanticelement.semantic_web.setRef1(server_class);
@@ -2622,25 +2622,25 @@ helpvar.getNewBagEntryEvent  = function(event)
  	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Class',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Visualization_panel',
 	'ate:Visualization_panel',
 	'',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Class');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Class');
 
 	// ate:setData — Object_Function on ate:Visualization_panel
 	// Carries display configuration: which CSV columns to use as label and URI.
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#setData',
 	'ate:setData',
 	'Configures data display for a Visualization_panel',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Visualization_panel',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction',
+	'http://www.w3.org/2006/05/pedl-lib#hasFunction',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#setData' );
 	// ate:setData pedl:datatype ate:CSV — deferred to after ate:CSV is registered
 
@@ -2668,20 +2668,20 @@ helpvar.getNewBagEntryEvent  = function(event)
 	// ate:setData.labelColumn — which CSV column to render as the list label
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#setData.labelColumn',
 	'ate:setData.labelColumn',
 	'SPARQL variable name to use as the display label',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 
 	// ate:setData.uriColumn — which CSV column to use as clickable URI (optional)
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#setData.uriColumn',
 	'ate:setData.uriColumn',
 	'SPARQL variable name to use as the clickable URI',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 
 
 	// --> http://www.auster-gmbh.de/2010/08/anttree-lib/elements/visual
@@ -3567,16 +3567,16 @@ helpvar.getNewBagEntryEvent  = function(event)
 	// ate:CSV — pedl:Datatype for row-oriented tabular data (rows keyed by SPARQL variable name)
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Datatype',
+	'http://www.w3.org/2006/05/pedl-lib#Datatype',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#CSV',
 	'ate:CSV',
 	'Row-oriented tabular data — array of {?var: value} objects keyed by SPARQL variable name',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Datatype');
+	'http://www.w3.org/2006/05/pedl-lib#Datatype');
 
 	// deferred from ate:setData block — ate:CSV must exist first
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#setData',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#CSV' );
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
@@ -3589,7 +3589,7 @@ helpvar.getNewBagEntryEvent  = function(event)
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Simple_List_Panel',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#CSV' );
 
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
@@ -3609,7 +3609,7 @@ helpvar.getNewBagEntryEvent  = function(event)
 		var SVG_X = 'http://www.w3.org/2000/svg#x';
 		var SVG_Y = 'http://www.w3.org/2000/svg#y';
 		var SVG_DISPLAY = 'http://www.w3.org/2000/svg#display';
-		var PEDL_DATATYPE = 'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype';
+		var PEDL_DATATYPE = 'http://www.w3.org/2006/05/pedl-lib#datatype';
 		var ATE_SET_DATA  = 'http://www.auster-gmbh.de/2010/08/anttree-lib#setData';
 
 		var ROW_HEIGHT = 22;
@@ -3754,11 +3754,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#result_item',
 	'ate:result_item',
 	'One result row from a SPARQL query — each instance is independent',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
 	function(som)
@@ -3825,11 +3825,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 	// ate:SPARQL_to_CSV — converts ate:SPARQLResult to ate:CSV (array of {label,uri})
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL_to_CSV',
 	'ate:SPARQL_to_CSV',
 	'Converter: ate:SPARQLResult → ate:CSV',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL_to_CSV',
@@ -3890,19 +3890,19 @@ helpvar.getNewBagEntryEvent  = function(event)
  	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Visualisaton_Option',
 	'ate:Visualisaton_Option',
 	'Offers a spezial view of visualisations',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#startSeq',
 	'ate:startSeq',
 	'Startnode for controlsequences',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
  	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
@@ -4327,11 +4327,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 
     de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#storyteller',
 	'ate:storyteller',
 	'storyteller',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 
 	
 	 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
@@ -4435,11 +4435,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#storyView',
 	'ate:storyteller',
 	'storyteller',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');	
+	'http://www.w3.org/2006/05/pedl-lib#Class');	
 
 	
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
@@ -4522,11 +4522,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#storyAction',
 	'ate:storyteller',
 	'storyteller',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');	
+	'http://www.w3.org/2006/05/pedl-lib#Class');	
 
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
@@ -4568,11 +4568,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Display',
 	'ate:hasDisplayPipeline',
 	'has Display Pipeline',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 	
 
 	
@@ -4593,9 +4593,9 @@ helpvar.getNewBagEntryEvent  = function(event)
   			//$( "<div><h2>tolle story</h2><div>Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, Kam da mal eine Kuh, </div></div>").appendTo(display.getGraphicalElement());
   			//display.getGraphicalElement().textContent += "This just got added------------------------------------------------------------";
   			/*
-  			if(displayPipeline.input['http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_in']);
-  				if(displayPipeline.input['http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_in'][0])  			
-  			console.debug(displayPipeline.input['http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_in'][0]);
+  			if(displayPipeline.input['http://www.w3.org/2006/05/pedl-lib#pipe_in']);
+  				if(displayPipeline.input['http://www.w3.org/2006/05/pedl-lib#pipe_in'][0])  			
+  			console.debug(displayPipeline.input['http://www.w3.org/2006/05/pedl-lib#pipe_in'][0]);
 */
 		}
 		
@@ -4664,11 +4664,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#ElementInSpace',
 	'ate:ElementInSpace',
 	'ElementInSpace',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');	
+	'http://www.w3.org/2006/05/pedl-lib#Class');	
 	
  	de.auster_gmbh.semanticelement.semantic_web.definePropertyVicinity(
 		'http://www.auster-gmbh.de/2010/08/anttree-lib#storyteller',
@@ -4685,11 +4685,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
 	    de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Map',
 	'ate:storyteller',
 	'storyteller',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 
 	
 	 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,

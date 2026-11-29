@@ -427,11 +427,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'http://www.w3.org/2000/svg#image.getNewObject',
 	'image.getnewObject',
 	'Object_Function',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
 	
 	pedl_function = de.auster_gmbh.semanticelement.semantic_web.getRef2();
 	
@@ -439,19 +439,19 @@ helpvar.getNewBagEntryEvent  = function(event)
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.w3.org/2000/svg#image.getNewObject.parentObj',
 	'image.getnewObject.parentObj',
 	'object_parameter',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.w3.org/2000/svg#image.getNewObject.pfad',
 	'image.getnewObject.pfad',
 	'object_parameter',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter');
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setRef1(parentContainer);
 		

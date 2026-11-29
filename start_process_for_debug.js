@@ -86,7 +86,7 @@
   		'http://www.auster-gmbh.de/2010/08/anttree-lib#Controlcenter'
   		,new de.auster_gmbh.Controlcenter(de.auster_gmbh.semanticelement.semantic_web,this)
   		,de.auster_gmbh.semanticelement.const.GENERIC_SEMANTIC
-  		,'http://www.auster-gmbh.de/2006/05/pedl-lib#Class'
+  		,'http://www.w3.org/2006/05/pedl-lib#Class'
   		,'http://www.auster-gmbh.de/2010/08/anttree-lib')
   	,'http://www.w3.org/2000/01/rdf-schema#label'
   	,'ate:Controlcenter')
@@ -96,14 +96,14 @@
   	de.auster_gmbh.semanticelement.semantic_web.setManuallyGraph(
   	coce
   	, de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz('http://www.w3.org/2000/01/rdf-schema#subClassOf')
-  	, de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.auster-gmbh.de/2006/05/pedl-lib#Class')
+  	, de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.w3.org/2006/05/pedl-lib#Class')
   	);
   	
   	
   	de.auster_gmbh.semanticelement.semantic_web.setManuallyGraph(
   	coce
   	, de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz('http://www.w3.org/2000/01/rdf-schema#subClassOf')
-  	, de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.auster-gmbh.de/2006/05/pedl-lib#Class')
+  	, de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.w3.org/2006/05/pedl-lib#Class')
   	);
   	
   	

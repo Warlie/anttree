@@ -16,21 +16,21 @@
 	de.auster_gmbh.library.createIcon('http://www.w3.org/2002/07/owl#Class', 'pic', 'container','img/ClassSymbol.png', 20, 20);
 	de.auster_gmbh.library.createIcon('http://www.w3.org/2002/07/owl#ObjectProperty', 'pic', 'container','img/Property.png', 20, 20);
 		
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#Class', 'pic', 'container','img/zinken_Frau_weiches_Herz.png', 35, 37);
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#Instance-Function', 'pic', 'container','img/zinken_Essen_gegen_arbeit.png', 41, 15);		
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#Class', 'pic', 'container','img/zinken_Frau_weiches_Herz.png', 35, 37);
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#Instance-Function', 'pic', 'container','img/zinken_Essen_gegen_arbeit.png', 41, 15);		
 	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#Functions', 'pic', 'container','img/zinken_fette_Beute.png', 30, 24);	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function', 'pic', 'container','img/zinken_Essen_gegen_arbeit.png', 41, 15);
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#Functions', 'pic', 'container','img/zinken_fette_Beute.png', 30, 24);	
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#Object_Function', 'pic', 'container','img/zinken_Essen_gegen_arbeit.png', 41, 15);
 	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter', 'pic', 'container','img/zinken_fette_Beute.png', 30, 24);	
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#object_parameter', 'pic', 'container','img/zinken_fette_Beute.png', 30, 24);	
 	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction', 'pic', 'container','img/zinken_wegweiser.png', 30, 8);	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib', 'pic', 'container','img/zinken_bettler.png', 44, 38);
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#hasFunction', 'pic', 'container','img/zinken_wegweiser.png', 30, 8);	
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib', 'pic', 'container','img/zinken_bettler.png', 44, 38);
 
         de.auster_gmbh.library.createIcon('http://www.w3.org/1998/Math/MathML', 'pic', 'container','img/mathml.png', 30, 30);
 	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_out', 'pic', 'container','img/zinken_wegweiser.png', 30, 8);	
-	de.auster_gmbh.library.createIcon('http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_in', 'pic', 'container','img/zinken_wegweiser_rev.png', 30, 8);
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#pipe_out', 'pic', 'container','img/zinken_wegweiser.png', 30, 8);	
+	de.auster_gmbh.library.createIcon('http://www.w3.org/2006/05/pedl-lib#pipe_in', 'pic', 'container','img/zinken_wegweiser_rev.png', 30, 8);
 	
 	de.auster_gmbh.semanticelement.semantic_web.findID(1,ontoIDnum);
 		

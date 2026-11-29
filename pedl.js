@@ -1,7 +1,7 @@
 	de.auster_gmbh.semanticelement.semantic_web.getNameSpaceObj('http://www.w3.org/2002/07/owl',1);
 	var pedlOnt = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz( 'http://www.w3.org/2002/07/owl#Ontology' );
 	about = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz( 'http://www.w3.org/1999/02/22-rdf-syntax-ns#about' );
-	about.about(pedlOnt,'http://www.auster-gmbh.de/2006/05/pedl-lib');
+	about.about(pedlOnt,'http://www.w3.org/2006/05/pedl-lib');
 	de.auster_gmbh.semanticelement.semantic_web.setRef2(pedlOnt); 
 	de.auster_gmbh.semanticelement.semantic_web.swappointer();
 	de.auster_gmbh.semanticelement.semantic_web.setGraphObj( 'http://www.w3.org/2002/07/owl#imports' );
@@ -15,7 +15,7 @@
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2002/07/owl#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Instance-Function',
+	'http://www.w3.org/2006/05/pedl-lib#Instance-Function',
 	'Instance-Function',
 	'Class, which is direct a function',
 	'http://www.w3.org/2002/07/owl#Class');
@@ -23,7 +23,7 @@
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2002/07/owl#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Functional-Class',
+	'http://www.w3.org/2006/05/pedl-lib#Functional-Class',
 	'pedl:Functional-Class',
 	'Class, which is direct a function',
 	'http://www.w3.org/2002/07/owl#Class');
@@ -31,7 +31,7 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2002/07/owl#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Class',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Class',
 	'pedl:Object_Class',
 	'signs an object with functions to call',
 	'http://www.w3.org/2002/07/owl#Class');
@@ -39,7 +39,7 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2002/07/owl#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
 	'pedl:Object_Function',
 	'function of a Object Class',
 	'http://www.w3.org/2002/07/owl#Class');
@@ -109,9 +109,9 @@
 		mysom.currentObject.getNewPropertyEvent = function(type, message)
 		{
 			var name = message.getRequester().getName();
-			if(message.getRequester().isSubObjectOf('http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter'))
+			if(message.getRequester().isSubObjectOf('http://www.w3.org/2006/05/pedl-lib#object_parameter'))
 				arg[arg.length] = message.getRequester();
-			if(name == 'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype')
+			if(name == 'http://www.w3.org/2006/05/pedl-lib#datatype')
 				pedl_type = message.getRequester().successor
 				          ? message.getRequester().successor.getName()
 				          : message.getRequester().toString();
@@ -121,14 +121,14 @@
 		{
 			
 
-		  if(message.getRequester().isSubObjectOf('http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter'))
+		  if(message.getRequester().isSubObjectOf('http://www.w3.org/2006/05/pedl-lib#object_parameter'))
 		  	  arg[arg.length] = message.getRequester();
 
 	  
 		  //alert("getit");
 		  
 		  
-		  //if(message.getRequester().isSubObjectOf('http://www.auster-gmbh.de/2006/05/pedl-lib#call_function'))
+		  //if(message.getRequester().isSubObjectOf('http://www.w3.org/2006/05/pedl-lib#call_function'))
 		  //{
 		//  var URI =  this;
 		  //
@@ -160,7 +160,7 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2000/01/rdf-schema#Datatype',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Datatype',
+	'http://www.w3.org/2006/05/pedl-lib#Datatype',
 	'pedl:Datatype',
 	'Superclass for all PEDL data types (extends rdfs:Datatype beyond literals)',
 	'http://www.w3.org/2000/01/rdf-schema#Datatype');
@@ -169,20 +169,20 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'pedl:datatype',
 	'Declares the pedl:Datatype of a parameter or function result',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.w3.org/2000/01/rdf-schema#range',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Datatype' );
+	'http://www.w3.org/2006/05/pedl-lib#Datatype' );
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#value',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'pedl:Object_Parameter',
 	'Parameter of a function',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#value');
@@ -223,7 +223,7 @@
 		  var name = message.getRequester().getName();
 		  if(name == 'http://www.w3.org/1999/02/22-rdf-syntax-ns#datatype')
 		    parse_xsd = message.getRequester();
-		  if(name == 'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype')
+		  if(name == 'http://www.w3.org/2006/05/pedl-lib#datatype')
 		    pedl_type = message.getRequester().successor
 		              ? message.getRequester().successor.getName()
 		              : message.getRequester().toString();
@@ -234,19 +234,19 @@
 	// Default datatype for object_parameter and Object_Function is rdfs:Resource
 	// (specialised per class when building concrete objects like ate:SPARQL)
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.w3.org/2000/01/rdf-schema#Resource' );
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#datatype',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function',
+	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.w3.org/2000/01/rdf-schema#Resource' );
 
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction',
+	'http://www.w3.org/2006/05/pedl-lib#hasFunction',
 	'pedl:hasFunction',
 	'relation between pedl:class and its functions',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
@@ -254,7 +254,7 @@
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Seq',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Functions',
+	'http://www.w3.org/2006/05/pedl-lib#Functions',
 	'pedl:Functions',
 	'contains functions',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Seq');
@@ -262,21 +262,21 @@
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2002/07/owl#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
 	'pedl:Class',
 	'Class, which offers special behaviors',
 	'http://www.w3.org/2002/07/owl#Class');
 
 	// Object_Class is a pedl:Class (can carry hasFunction declarations)
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Class',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Class',
 	'http://www.w3.org/2000/01/rdf-schema#subClassOf',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class' );
+	'http://www.w3.org/2006/05/pedl-lib#Class' );
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/2002/07/owl#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Result',
+	'http://www.w3.org/2006/05/pedl-lib#Result',
 	'pedl:Result',
 	'result of function',
 	'http://www.w3.org/2002/07/owl#Class');
@@ -284,7 +284,7 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#script',
+	'http://www.w3.org/2006/05/pedl-lib#script',
 	'pedl:script',
 	'groundproperty for script extensions',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
@@ -351,37 +351,37 @@
  	);
  	
  	de.auster_gmbh.semanticelement.semantic_web.setManuallyGraph(
- 	 de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction'),
+ 	 de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.w3.org/2006/05/pedl-lib#hasFunction'),
  	 de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz( 'http://www.w3.org/2000/01/rdf-schema#range' ),
  	 de.auster_gmbh.library.owl.createUnionOf(
  	  undefined,
- 	  de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.auster-gmbh.de/2006/05/pedl-lib#Instance-Function'),
- 	  de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.auster-gmbh.de/2006/05/pedl-lib#Functions')));
+ 	  de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.w3.org/2006/05/pedl-lib#Instance-Function'),
+ 	  de.auster_gmbh.semanticelement.semantic_web.getObjByRepresentationObj('http://www.w3.org/2006/05/pedl-lib#Functions')));
  	 
  	 
 
  	
  	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
- 	'http://www.auster-gmbh.de/2006/05/pedl-lib#hasFunction',
+ 	'http://www.w3.org/2006/05/pedl-lib#hasFunction',
  	'http://www.w3.org/2000/01/rdf-schema#domain',
- 	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class' )
+ 	'http://www.w3.org/2006/05/pedl-lib#Class' )
 
 	// object_parameter: domain = Object_Function (functions have parameters),
 	//                   range  = rdfs:Resource   (parameter values are resources)
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.w3.org/2000/01/rdf-schema#domain',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Function' );
+	'http://www.w3.org/2006/05/pedl-lib#Object_Function' );
 
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#object_parameter',
+	'http://www.w3.org/2006/05/pedl-lib#object_parameter',
 	'http://www.w3.org/2000/01/rdf-schema#range',
 	'http://www.w3.org/2000/01/rdf-schema#Resource' );
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_in',
+	'http://www.w3.org/2006/05/pedl-lib#pipe_in',
 	'pedl:pipe_in',
 	'transports a dataset to domain',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
@@ -447,7 +447,7 @@
  	  	};
 
 		mysom.currentObject.getNewPropertyEvent = function(type, message) {
-			if(message.getRequester().getName() == 'http://www.auster-gmbh.de/2006/05/pedl-lib#event') {
+			if(message.getRequester().getName() == 'http://www.w3.org/2006/05/pedl-lib#event') {
 				eventNames = message.getRequester().successor.toString()
 					.split(',').map(function(s){ return s.trim(); });
 				//console.debug('[pipe_in] getNewPropertyEvent: eventNames=', eventNames, 'antecessor=', mysom.currentObject.antecessor);
@@ -483,11 +483,11 @@
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe',
+	'http://www.w3.org/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#pipe',
 	'pedl:pipe',
 	'a data-pipe',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Class');
+	'http://www.w3.org/2006/05/pedl-lib#Class');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
  	function(som)
@@ -499,7 +499,7 @@
 		mysom.currentObject.getNewPropertyEvent = function(type, message)
 		{
 			var prop = message.getRequester();
-			if(prop.getName() == 'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_out' && prop.antecessor) {
+			if(prop.getName() == 'http://www.w3.org/2006/05/pedl-lib#pipe_out' && prop.antecessor) {
 				var already = outlets.some(function(e){ return e.outlet === prop.antecessor; });
 				if(!already) {
 					var targetType = (prop.antecessor.getDatatype)
@@ -559,17 +559,17 @@
 
 	// pipe_in and pipe_out range = pedl:pipe — set here because pedl:pipe must exist first
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_in',
+	'http://www.w3.org/2006/05/pedl-lib#pipe_in',
 	'http://www.w3.org/2000/01/rdf-schema#range',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe' );
+	'http://www.w3.org/2006/05/pedl-lib#pipe' );
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Class',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#setValue',
+	'http://www.w3.org/2006/05/pedl-lib#Object_Class',
+	'http://www.w3.org/2006/05/pedl-lib#setValue',
 	'pedl:setValue',
 	'element to save a value to start a process',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#Object_Class');
+	'http://www.w3.org/2006/05/pedl-lib#Object_Class');
 	
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
  	function(som)
@@ -611,7 +611,7 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#call_function',
+	'http://www.w3.org/2006/05/pedl-lib#call_function',
 	'pedl:call_function',
 	'element to start a process',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
@@ -707,25 +707,25 @@
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_out',
+	'http://www.w3.org/2006/05/pedl-lib#pipe_out',
 	'pedl:pipe_out',
 	'transports a dataset to range',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
 
 	// pipe_out: range = pedl:pipe (pipe_out connects an outlet to a pipe)
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe_out',
+	'http://www.w3.org/2006/05/pedl-lib#pipe_out',
 	'http://www.w3.org/2000/01/rdf-schema#range',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#pipe' );
+	'http://www.w3.org/2006/05/pedl-lib#pipe' );
 
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
-	'http://www.auster-gmbh.de/2006/05/pedl-lib#event',
+	'http://www.w3.org/2006/05/pedl-lib#event',
 	'pedl:event',
 	'event listener name that triggers a pipeline element',
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
-	de.auster_gmbh.semanticelement['http://www.auster-gmbh.de/2006/05/pedl-lib#event'].prototype.handling = de.auster_gmbh.semanticelement.TAG;
+	de.auster_gmbh.semanticelement['http://www.w3.org/2006/05/pedl-lib#event'].prototype.handling = de.auster_gmbh.semanticelement.TAG;
 
  	//de.auster_gmbh.semanticelement.semantic_web.addBagEntryObj('http://www.w3.org/2000/01/rdf-schema#Resource');
  	
