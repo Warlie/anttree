@@ -1202,6 +1202,17 @@ de.auster_gmbh.semanticelement['http://www.w3.org/2000/01/rdf-schema#member'].pr
 de.auster_gmbh.semanticelement['http://www.w3.org/2000/01/rdf-schema#member'].prototype.baseClazz = 
 de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#Property'];
 
+// rdf:li — Glied eines rdf:Seq/Bag/Alt (2026-11-29). In RDF eine Unterform von
+// rdfs:member; hier eine Eigenschaft (GRAPH): die Glieder haengen als geordnete
+// Kanten in output[rdf:li] am Behaelter. Vorher unbekannt, der Parser ueberging es still.
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#li'] = function(){};
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#li'].prototype = new de.auster_gmbh.semanticelement['http://www.w3.org/2000/01/rdf-schema#member']();
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#li'].prototype.constructor = de.auster_gmbh.semanticelement.stdclass;
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#li'].prototype.name = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#li';
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#li'].prototype.type = de.auster_gmbh.semanticelement.const.SEMANTIC_ATTRIB;
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#li'].prototype.baseClazz = 
+de.auster_gmbh.semanticelement['http://www.w3.org/2000/01/rdf-schema#member'];
+
 de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#value'] = function(){};
 de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#value'].prototype = new de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#Property']();
    de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#value'].prototype.constructor = 

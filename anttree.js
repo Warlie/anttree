@@ -1113,55 +1113,101 @@
  	  		}
  	  	}
   	
+  		/*
+  		*	Mehrere Illustrationen (2026-11-29). Die Kinder von ate:hasIllustrations sind
+  		*	Illustrationen oder ein Behaelter (rdf:Seq/Bag/Alt), dessen rdf:li sie in
+  		*	Reihenfolge nennt. Jede Seite wird beim ersten Zeigen gebaut und behaelt ihre
+  		*	Grafik und ihre Apps; Umschalten versteckt die alte und zeigt die neue.
+  		*	Vorher zeigten onActivate/onDeactivate immer Seite 0.
+  		*/
+  		var LI = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#li';
+  		var pageApps = [];      // je Seite die ate:App darin
+  		var built = [];         // je Seite: schon gebaut?
+  		var shown = -1;         // gerade sichtbare Seite, -1 = keine
+  		var collectIllustrations = function()
+  		{
+  			var list = [];
+  			for(var i = 0; hasIllustrations.bag_many() > i; i++)
+  			{
+  				var el = hasIllustrations.getBagElement(i);
+  				var li = el && el.output && el.output[LI];
+  				if(li && li.length)
+  					li.forEach(function(e){ if(e.successor) list.push(e.successor); });
+  				else
+  					list.push(el);
+  			}
+  			return list;
+  		};
+  		var buildPage = function(p)
+  		{
+  			var ill = listOfIllustrations[p];
+  			console.debug('[GraphicManager] baue Seite', p, ill.getName ? ill.getName() : ill);
+  			nestedApps = pageApps[p] = [];
+  			myGraphicBag = new de.auster_gmbh.graphicelement.visualBag();
+  			baseTheme(ill, myGraphicBag);
+  			myGraphicBag.setGraphicStuff(
+  				de.auster_gmbh.library.commonrefs.STDNODE,
+  				de.auster_gmbh.library.commonrefs.STDLISTENER);
+  			myGraphicBag.init();
+  			(function(ill, bag) {
+  				ill.hide = function() { bag.hide(); };
+  				ill.show = function() { bag.show(); };
+  			})(ill, myGraphicBag);
+  			built[p] = true;
+  		};
+  		var showPage = function(p)
+  		{
+  			if(!built[p]) buildPage(p); else listOfIllustrations[p].show();
+  			nestedApps = pageApps[p];
+  			activateApps();
+  			shown = p;
+  		};
+  		var hidePage = function()
+  		{
+  			if(shown < 0) return;
+  			if(listOfIllustrations[shown].hide) listOfIllustrations[shown].hide();
+  			nestedApps = pageApps[shown] || [];
+  			deactivateApps();
+  			shown = -1;
+  		};
+
   		mysom.currentObject.setPage = function( num ){ page = num;}
-  	
+  		mysom.currentObject.pageCount = function(){ return listOfIllustrations.length; };
+  		mysom.currentObject.currentPage = function(){ return page; };
+  		mysom.currentObject.pageNames = function()
+  		{
+  			return listOfIllustrations.map(function(x){ return x.getName ? x.getName() : String(x); });
+  		};
+  		// Seite zeigen — nach Nummer oder nach Name (rdf:about der Illustration).
+  		mysom.currentObject.showIllustration = function(which)
+  		{
+  			var p = (typeof which === 'number') ? which
+  				: listOfIllustrations.findIndex(function(x){ return x.getName && x.getName() === which; });
+  			if(p < 0 || p >= listOfIllustrations.length) { console.warn('[GraphicManager] keine Seite', which); return false; }
+  			if(shown === p) return true;
+  			var active = shown >= 0;
+  			hidePage();
+  			page = p;
+  			if(active) showPage(p);
+  			return true;
+  		};
+
   		mysom.currentObject.onActivate = function( type , message ) // used
   		{
-
-			if(hasIllustrations != null)
+			if(hasIllustrations == null)
 			{
-				
-				
-			if(listOfIllustrations.length == 0)
-			{
-				for(var i = 0; hasIllustrations.bag_many() > i; i++)
-					listOfIllustrations[i] = hasIllustrations.getBagElement(i);
-
-				if(listOfIllustrations.length > 0 && page < listOfIllustrations.length)
-				{
-					console.debug('[GraphicManager] onActivate: illustration=',
-						listOfIllustrations[page].getName ? listOfIllustrations[page].getName() : listOfIllustrations[page],
-						'bag_many:', listOfIllustrations[page].bag_many ? listOfIllustrations[page].bag_many() : '?');
-					myGraphicBag = new de.auster_gmbh.graphicelement.visualBag();
-					baseTheme(listOfIllustrations[page], myGraphicBag);
-					console.debug('[GraphicManager] createTheme done, bag size:', myGraphicBag.bag ? myGraphicBag.bag.length : '?');
-					myGraphicBag.setGraphicStuff(
-						de.auster_gmbh.library.commonrefs.STDNODE,
-						de.auster_gmbh.library.commonrefs.STDLISTENER);
-					myGraphicBag.init();
-					(function(ill, bag) {
-						ill.hide = function() { bag.hide(); };
-						ill.show = function() { bag.show(); };
-					})(listOfIllustrations[page], myGraphicBag);
-					activateApps();
-				}
-			} else
-			{
-				listOfIllustrations[0].show();
-				activateApps();
+				console.warn("There ist no existing list of Illustrations! " +
+					de.auster_gmbh.semanticelement.semantic_web.getLabelOf(mysom.currentObject));
+				return;
 			}
-			}else
-			console.warn("There ist no existing list of Illustrations! " + 
-				de.auster_gmbh.semanticelement.semantic_web.getLabelOf(mysom.currentObject));
-			
+			if(listOfIllustrations.length == 0) listOfIllustrations = collectIllustrations();
+			if(page >= listOfIllustrations.length) page = 0;
+			if(listOfIllustrations.length > 0) showPage(page);
 		}
-		
+
   		mysom.currentObject.onDeactivate = function( type , message )
   		{
-  			listOfIllustrations[0].hide();
-  			deactivateApps();
-			//listOfIllustrations[0].remove();
-			//listOfIllustrations[0] = new de.auster_gmbh.graphicelement.visualBag();
+  			hidePage();
 		}
 		
 		mysom.currentObject.getNewBagEntryEvent = function(type, message)

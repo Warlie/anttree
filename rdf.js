@@ -293,6 +293,9 @@
 	de.auster_gmbh.semanticelement.semantic_web.inheritObj('http://www.w3.org/2000/01/rdf-schema#member');
 	de.auster_gmbh.semanticelement.semantic_web.aboutObj(2,'http://www.w3.org/2000/01/rdf-schema#member');
 	de.auster_gmbh.semanticelement.semantic_web.setGraphLiteral(2,'http://www.w3.org/2000/01/rdf-schema#label','rdfs:member');
+	de.auster_gmbh.semanticelement.semantic_web.inheritObj('http://www.w3.org/1999/02/22-rdf-syntax-ns#li');
+	de.auster_gmbh.semanticelement.semantic_web.aboutObj(2,'http://www.w3.org/1999/02/22-rdf-syntax-ns#li');
+	de.auster_gmbh.semanticelement.semantic_web.setGraphLiteral(2,'http://www.w3.org/2000/01/rdf-schema#label','rdf:li');
 	
 	de.auster_gmbh.semanticelement.semantic_web.inheritObj('http://www.w3.org/1999/02/22-rdf-syntax-ns#value');
 	de.auster_gmbh.semanticelement.semantic_web.aboutObj(2,'http://www.w3.org/1999/02/22-rdf-syntax-ns#value');
