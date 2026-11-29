@@ -1130,6 +1130,69 @@
 				pick: function(){ removeWire(w); } }] });
 			host.menu(frame, 'Connection', groups, '');
 		};
+		// Wandler/Filter in der Pipe (wie <pedl:pipe><ate:SPARQL_to_CSV/></pedl:pipe> im
+		// taxonomischen Thema): eine pedl:Class mit rdfs:domain (von) und rdfs:range (nach).
+		// Die Pipe meldet ein Kind mit convert() selbst als Wandler an (pedl.js).
+		var DOMAIN = 'http://www.w3.org/2000/01/rdf-schema#domain';
+		var RANGE  = 'http://www.w3.org/2000/01/rdf-schema#range';
+		var typeOf = function(c, prop)
+		{
+			var e = c.output && c.output[prop];
+			return (e && e.length && e[0].successor) ? e[0].successor : null;
+		};
+		var converters = function()
+		{
+			var reg = de.auster_gmbh.semanticelement, out = [];
+			Object.keys(reg).forEach(function(uri)
+			{
+				var c = reg[uri] && reg[uri].representation;
+				if(!c || out.indexOf(c) >= 0 || typeof c.isSubObjectOf !== 'function') return;
+				if(c.isSubObjectOf(PEDL + 'Class') && typeOf(c, DOMAIN) && typeOf(c, RANGE)) out.push(c);
+			});
+			return out;
+		};
+		var redraw = function(sym)
+		{
+			if(sym.__g && sym.__g.parentNode) sym.__g.parentNode.removeChild(sym.__g);
+			draw(sym);
+			drawLinks();
+		};
+		var addConverter = function(pipeSym, cls, instURI)
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var local = host.nameOf(cls).split('#').pop();
+			var inst = host.newInstance(host.nameOf(cls), me, local, instURI);
+			try { sw.addBag(pipeSym.obj, inst); } catch(e) { console.warn('[Editor] Wandler nicht eingesetzt:', e.message || e); }
+			(pipeSym.conv = pipeSym.conv || []).push({ cls: cls, inst: inst });
+			redraw(pipeSym);
+			saveModel();
+		};
+		var removeConverter = function(pipeSym, c)
+		{
+			var bag = pipeSym.obj.bag || [];
+			var i = bag.indexOf(c.inst); if(i >= 0) bag.splice(i, 1);
+			pipeSym.conv.splice(pipeSym.conv.indexOf(c), 1);
+			redraw(pipeSym);
+			saveModel();
+		};
+		var converterMenu = function(pipeSym, frame)
+		{
+			var items = converters().map(function(c)
+			{
+				return { key: host.nameOf(c), label: host.labelOf(c),
+					purpose: host.labelOf(typeOf(c, DOMAIN)) + ' → ' + host.labelOf(typeOf(c, RANGE)),
+					pick: function(){ addConverter(pipeSym, c); } };
+			});
+			var groups = [{ title: 'Converters / filters', items: items, empty: 'no converter known' }];
+			if((pipeSym.conv || []).length)
+				groups.push({ title: 'In this pipe', items: pipeSym.conv.map(function(c)
+				{
+					return { key: 'remove:' + host.nameOf(c.inst), label: 'Remove ' + host.labelOf(c.cls),
+						purpose: host.nameOf(c.inst).split('#').pop(), pick: function(){ removeConverter(pipeSym, c); } };
+				}) });
+			host.menu(frame, 'Pipe ' + keyOf(pipeSym).split('#').pop(), groups, '');
+		};
+
 		// Kasten entfernen: Leitungen daran kappen; eine Klasse nimmt ihre Methoden mit
 		var removeSymbol = function(sym)
 		{
@@ -1216,7 +1279,10 @@
 			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.fn;
 			var keyObj  = sym.kind === 'method' ? sym.inst : subject;   // Schluessel fuer Layout
 			var params  = sym.kind === 'method' ? paramsOf(sym.fn) : [];
-			var W = sym.w = sym.kind === 'class' ? 140 : sym.kind === 'pipe' ? 110 : Math.max(140, 24 * (params.length + 1));
+			var pipeLabel = sym.kind === 'pipe' ? 'pipe · ' + host.nameOf(sym.obj).split('#').pop()
+				+ ((sym.conv || []).length ? ' · ' + sym.conv.map(function(c){ return host.labelOf(c.cls); }).join(', ') : '') : '';
+			var W = sym.w = sym.kind === 'class' ? 140 : sym.kind === 'pipe' ? Math.max(110, 7 * pipeLabel.length + 20)
+				: Math.max(140, 24 * (params.length + 1));
 			var H = sym.h = sym.kind === 'pipe' ? 34 : 40;
 
 			var g = document.createElementNS(NS, 'g');
@@ -1242,7 +1308,7 @@
 			text.setAttribute('x', W / 2); text.setAttribute('y', H / 2);
 			text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
 			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop()
-				: sym.kind === 'pipe' ? 'pipe · ' + host.nameOf(subject).split('#').pop() : host.labelOf(subject);
+				: sym.kind === 'pipe' ? pipeLabel : host.labelOf(subject);
 			g.appendChild(text);
 
 			var describe = commentOf(subject) || host.nameOf(subject);
@@ -1250,7 +1316,8 @@
 				describe = (params.length ? 'parameters: ' + params.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ')
 					: 'no parameters') + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
 			if(sym.kind === 'pipe')
-				describe = 'distributor: green in (returns), blue out (parameters)';
+				describe = 'distributor: green in (returns), blue out (parameters)' + ((sym.conv || []).length
+					? '; converts ' + sym.conv.map(function(c){ return host.labelOf(typeOf(c.cls, DOMAIN)) + ' → ' + host.labelOf(typeOf(c.cls, RANGE)); }).join(', ') : '');
 			var tip = document.createElementNS(NS, 'title');
 			tip.textContent = host.labelOf(subject) + ' — ' + describe;
 			g.appendChild(tip);
@@ -1287,6 +1354,12 @@
 				// Verteiler: gruen oben rein, blau unten raus (rot fuer Fehler kommt spaeter)
 				g.appendChild(portDot('ate-editor-pipe-in', 'in', 0, W / 2, 0, 'in', sym, frame));
 				g.appendChild(portDot('ate-editor-pipe-out', 'out', 0, W / 2, H, 'out', sym, frame));
+				// Plus oben rechts: Wandler/Filter einsetzen
+				var pplus = host.button('ate-editor-symbol-add', '+', function(){ converterMenu(sym, frame); });
+				pplus.setAttribute('x', W - 10); pplus.setAttribute('y', -10);
+				pplus.setAttribute('width', '20'); pplus.setAttribute('height', '20');
+				pplus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+				g.appendChild(pplus);
 			}
 			else
 			{
@@ -1444,6 +1517,8 @@
 			var model = {
 				classes: symbols.filter(function(x){ return x.kind === 'class'; }).map(keyOf),
 				pipes:   symbols.filter(function(x){ return x.kind === 'pipe'; }).map(keyOf),
+				converters: symbols.filter(function(x){ return x.kind === 'pipe' && (x.conv || []).length; }).map(function(x)
+					{ return { pipe: keyOf(x), list: x.conv.map(function(c){ return { cls: host.nameOf(c.cls), inst: host.nameOf(c.inst) }; }) }; }),
 				methods: symbols.filter(function(x){ return x.kind === 'method'; }).map(function(x)
 					{ return { inst: keyOf(x), fn: host.nameOf(x.fn), cls: keyOf(x.parent) }; }),
 				wires:   wires.map(function(w)
@@ -1475,6 +1550,15 @@
 				if(bykey[uri]) return;
 				var sym = { kind: 'pipe', obj: host.newInstance(PIPE, me, null, uri), x: 420, y: 90 };
 				symbols.push(sym); draw(sym); bykey[uri] = sym;
+			});
+			(model.converters || []).forEach(function(pc)
+			{
+				var ps = bykey[pc.pipe]; if(!ps) return;
+				(pc.list || []).forEach(function(c)
+				{
+					if((ps.conv || []).some(function(x){ return host.nameOf(x.inst) === c.inst; })) return;
+					var cls = get(c.cls); if(cls) addConverter(ps, cls, c.inst);
+				});
 			});
 			(model.methods || []).forEach(function(m)
 			{
@@ -1548,7 +1632,10 @@
 			var lines = [];
 			symbols.filter(function(x){ return x.kind === 'pipe'; }).forEach(function(p)
 			{
-				lines.push('<pedl:pipe rdf:about="' + esc(keyOf(p)) + '"/>');
+				if(!(p.conv || []).length) { lines.push('<pedl:pipe rdf:about="' + esc(keyOf(p)) + '"/>'); return; }
+				lines.push('<pedl:pipe rdf:about="' + esc(keyOf(p)) + '">');
+				p.conv.forEach(function(c){ lines.push('  <' + tag(host.nameOf(c.cls)) + ' rdf:about="' + esc(host.nameOf(c.inst)) + '"/>'); });
+				lines.push('</pedl:pipe>');
 			});
 			lines.push('<ate:willBeRealizedBy>');
 			symbols.filter(function(x){ return x.kind === 'class'; }).forEach(function(c)
