@@ -391,9 +391,11 @@
 	*
 	*	Der Baum (rdfs:subClassOf):
 	*	ate:visualisation_element
-	*	└─ ate:ve_app              alle Apps (STW: spaeter weiter auffaechern)
-	*	   ├─ ate:ve_container     haelt andere Elemente           (ate:App)
-	*	   └─ ate:ve_builder       baut, was an seine Stelle tritt (ate:Construct)
+	*	├─ ate:ve_app              alle Apps (STW: spaeter weiter auffaechern)
+	*	│  ├─ ate:ve_container     haelt andere Elemente           (ate:App)
+	*	│  └─ ate:ve_builder       baut, was an seine Stelle tritt (ate:Construct)
+	*	├─ ate:ve_process          Prozesse                        (ate:Process)
+	*	└─ ate:ve_environment      Umgebung, nicht eingebettet     (ate:Theme)
 	*
 	*	Vorerst im Code (STW: erst komplett ueber Code, dann in Elemente auslagern);
 	*	die Namen bleiben, wenn die Aussagen spaeter ins Dokument wandern.
@@ -413,6 +415,10 @@
 			'holds and arranges other elements', ATE + 've_app');
 		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'ate:ve_builder',
 			'builds what takes its place', ATE + 've_app');
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_process', 'ate:ve_process',
+			'hidden or visible process', ATE + 'visualisation_element');
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_environment', 'ate:ve_environment',
+			'surrounding in which apps and processes live; not embedded itself', ATE + 'visualisation_element');
 
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_am', 'ate:i_am',
 			'what an element is: a node of ate:visualisation_element', RDF_PROPERTY);
@@ -421,26 +427,8 @@
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'elements_purpose', 'ate:elements_purpose',
 			'what an element is for, as text', RDF_PROPERTY);
 
-		var say = function(subject, property, object)
-		{
-			try {
-				sw.setManuallyGraph(sw.getObjByRepresentationObj(ATE + subject),
-					sw.getObjecttoClazz(ATE + property), sw.getObjByRepresentationObj(ATE + object));
-			} catch(e) { console.warn('[i_am] ' + subject + ' ' + property + ' ' + object + ':', e.errorText || e.message || e); }
-		};
-		var tell = function(subject, text)
-		{
-			try {
-				sw.setGraphLiteralObj(sw.getObjByRepresentationObj(ATE + subject), ATE + 'elements_purpose', text);
-			} catch(e) { console.warn('[elements_purpose] ' + subject + ':', e.errorText || e.message || e); }
-		};
-
-		say('App', 'i_am', 've_container');
-		say('App', 'i_take', 'visualisation_element');
-		tell('App', 'holds and arranges other elements');
-
-		say('Construct', 'i_am', 've_builder');
-		tell('Construct', 'offers what can be placed here and takes the place of the chosen element');
+		// Die Aussagen selbst stehen am Dateiende (declareKinds): Process und Theme
+		// werden erst weiter unten angelegt.
 	})();
 
 	// Nachschlagen: eigene Aussage, sonst die der Klasse (ueber superObj).
@@ -4042,5 +4030,43 @@ helpvar.getNewBagEntryEvent  = function(event)
 
 
  	de.auster_gmbh.semanticelement.semantic_web.rootNode(1);
- 	
- 	
+
+
+	// Selbstauskunft der Toys (2026-11-29) — am Dateiende, weil erst hier alle
+	// Klassen angelegt sind (Process, Theme stehen weit unter App/Construct).
+	(function declareKinds()
+	{
+		var sw  = de.auster_gmbh.semanticelement.semantic_web;
+		var ATE = 'http://www.auster-gmbh.de/2010/08/anttree-lib#';
+		var say = function(subject, property, object)
+		{
+			try {
+				sw.setManuallyGraph(sw.getObjByRepresentationObj(ATE + subject),
+					sw.getObjecttoClazz(ATE + property), sw.getObjByRepresentationObj(ATE + object));
+			} catch(e) { console.warn('[i_am] ' + subject + ' ' + property + ' ' + object + ':', e.errorText || e.message || e); }
+		};
+		var tell = function(subject, text)
+		{
+			try {
+				sw.setGraphLiteralObj(sw.getObjByRepresentationObj(ATE + subject), ATE + 'elements_purpose', text);
+			} catch(e) { console.warn('[elements_purpose] ' + subject + ':', e.errorText || e.message || e); }
+		};
+
+		// Jede Unterklasse von ate:Toy sagt, was sie ist (STW 2026-11-29).
+		say('App', 'i_am', 've_container');
+		say('App', 'i_take', 've_app');
+		say('App', 'i_take', 've_process');
+		tell('App', 'holds and arranges other elements');
+
+		say('Construct', 'i_am', 've_builder');
+		tell('Construct', 'offers what can be placed here and takes the place of the chosen element');
+
+		say('Process', 'i_am', 've_process');
+		tell('Process', 'runs for itself or for a theme, hidden or visible');
+
+		// Theme ist Umgebung, keine Einbettung (STW: nicht in Stein gemeisselt).
+		say('Theme', 'i_am', 've_environment');
+		say('Theme', 'i_take', 've_app');
+		say('Theme', 'i_take', 've_process');
+		tell('Theme', 'surrounding in which apps and processes live');
+	})();
