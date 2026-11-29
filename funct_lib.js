@@ -641,7 +641,18 @@ de.auster_gmbh.library.tools.triplesToGrid = function (setOfTriple, parent)
 		//console.debug(subject,predicate, object);
 	}
 	
-	setOfTriple.triples.forEach(processSingleTriple);
+	// Ein Tripel, das nicht gebaut werden kann (z. B. ein Verweis auf Unbekanntes),
+	// wird mit Warnung uebersprungen, statt den Rest des Dokuments zu verwerfen (2026-11-29).
+	setOfTriple.triples.forEach(function(triple)
+	{
+		try { processSingleTriple(triple); }
+		catch(e)
+		{
+			var name = function(t){ return t && t.getResourceURI ? t.getResourceURI() : (t && t.baseURI) || '?'; };
+			console.warn('[triplesToGrid] Tripel uebersprungen:', name(triple && triple[0]), name(triple && triple[1]),
+				'—', (e && (e.errorText || e.message)) || e);
+		}
+	});
 	
 	
 

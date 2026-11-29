@@ -224,6 +224,7 @@ de.auster_gmbh.Controlcenter = function Controlcenter (semweb,control)
       			var import_array = new Array();
 
       			for (var i=2;i<ont.length;i++)
+			try
 			{
 				//property = de.auster_gmbh.semanticelement.semantic_web.getObjecttoClazz(ont[i]['namespace'] + '#' + ont[i]['name']);
 				if(ont[i]['resource:value'] == null)
@@ -246,6 +247,13 @@ de.auster_gmbh.Controlcenter = function Controlcenter (semweb,control)
 					de.auster_gmbh.semanticelement.semantic_web.setManuallyGraph(newOntology, graph, resource );
 					 		//console.debug(ont[i]['resource:value']);
 				}
+			}
+			catch(e)
+			{
+				// Unbekannte Eigenschaft im Kopf (z. B. dcterms:identifier): ueberspringen,
+				// nicht das ganze Dokument verwerfen (2026-11-29).
+				console.warn('[Load] Kopf-Eigenschaft uebersprungen:', ont[i]['namespace'] + '#' + ont[i]['name'],
+					'—', e.message || e);
 			}
 			
 			/* official buildup start */
