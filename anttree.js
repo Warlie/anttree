@@ -524,17 +524,17 @@
 		var RDF_PROPERTY = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property';
 		var OWL_CLASS    = 'http://www.w3.org/2002/07/owl#Class';
 
-		sw.createFullBagEntry(1, OWL_CLASS, ATE + 'visualisation_element', 'ate:visualisation_element',
+		sw.createFullBagEntry(1, OWL_CLASS, ATE + 'visualisation_element', 'Elemente',
 			'root of the kinds of visual elements', OWL_CLASS);
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_app', 'ate:ve_app',
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_app', 'Apps',
 			'all apps; fanned out below', ATE + 'visualisation_element');
-		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_container', 'ate:ve_container',
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_container', 'Behälter',
 			'holds and arranges other elements', ATE + 've_app');
-		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'ate:ve_builder',
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'Bauen',
 			'builds what takes its place', ATE + 've_app');
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_process', 'ate:ve_process',
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_process', 'Prozesse',
 			'hidden or visible process', ATE + 'visualisation_element');
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_environment', 'ate:ve_environment',
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_environment', 'Umgebung',
 			'surrounding in which apps and processes live; not embedded itself', ATE + 'visualisation_element');
 
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_am', 'ate:i_am',
