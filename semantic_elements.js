@@ -802,7 +802,12 @@ de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#about
 de.auster_gmbh.semanticelement.tools.resolveID = function(attr)
 {
 	var value = String(attr.value || attr.nodeValue || '').trim();
-	var isID = attr.namespaceURI === 'http://www.w3.org/1999/02/22-rdf-syntax-ns' && attr.localName === 'ID';
+	var RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns';
+	var isID = attr.namespaceURI === RDF && attr.localName === 'ID';
+	// rdf:resource mit nacktem Namen (resource="plugin" in .pedl) wie rdf:ID — nur ohne
+	// '#', ':' und '/': Pfade, URIs und '#name' bleiben, wie sie sind.
+	var isBareRef = attr.namespaceURI === RDF && attr.localName === 'resource' && /^[^#:\/]+$/.test(value);
+	if(isBareRef) isID = true;
 	if(!isID || value.indexOf('#') >= 0 || value.indexOf('://') >= 0) return value;
 	var el = attr.ownerElement;
 	var base = (el && el.lookupNamespaceURI(null)) ||

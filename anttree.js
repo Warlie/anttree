@@ -848,9 +848,37 @@
 		};
 		// Methoden einer Klasse: Funktionen in ihrem Bag (createfunction) und
 		// pedl:Object_Function, die nur ueber den Namen <Klasse>.<methode> zu ihr gehoeren.
+		var SUBCLASS = 'http://www.w3.org/2000/01/rdf-schema#subClassOf';
+		var PNAME = 'http://www.w3.org/2006/05/pedl-lib#name';
+		var methodKey = function(fn)
+		{
+			var e = fn.output && fn.output[PNAME];
+			if(e && e.length && e[0].successor) return String(e[0].successor.toString());
+			return host.nameOf(fn).split('#').pop().split('.').pop();
+		};
+		// Wie qPortal (PEDL_Object_Class::find_functions): eigene Methoden, dann die der
+		// Elternklassen (rdfs:subClassOf) — gleichnamige eigene schlagen die geerbte.
+		var inheritedMethods = function(c, seen)
+		{
+			seen = seen || [c];
+			var own = bagOf(c).filter(isFunction);
+			var keys = own.map(methodKey);
+			(c.output && c.output[SUBCLASS] || []).forEach(function(edge)
+			{
+				var parent = edge.successor;
+				if(!parent || seen.indexOf(parent) >= 0) return;
+				seen.push(parent);
+				inheritedMethods(parent, seen).forEach(function(fn)
+				{
+					var k = methodKey(fn);
+					if(keys.indexOf(k) < 0) { own.push(fn); keys.push(k); }
+				});
+			});
+			return own;
+		};
 		var methodsOf = function(c)
 		{
-			var list = bagOf(c).filter(isFunction);
+			var list = inheritedMethods(c);
 			var prefix = host.nameOf(c).split('#').pop() + '.';
 			var S = new de.auster_gmbh.library.tools.SPARQLObject(de.auster_gmbh.semanticelement.semantic_web);
 			S.getSubClasses(PEDL + 'Object_Function').toArray().forEach(function(f)
@@ -947,10 +975,12 @@
 				// kleines Plus: Liste der Methoden — startet kein Verschieben
 				var plus = host.button('ate-editor-symbol-add', '+', function()
 				{
+					var ownFns = bagOf(sym.cls);
 					var items = methodsOf(sym.cls).map(function(fn)
 					{
 						var ps = paramsOf(fn);
-						return { key: host.nameOf(fn), label: host.labelOf(fn).split('.').pop(),
+						var from = ownFns.indexOf(fn) >= 0 ? '' : ' ← ' + host.labelOf(fn).split('.').slice(0, -1).join('.');
+						return { key: host.nameOf(fn), label: host.labelOf(fn).split('.').pop() + from,
 							purpose: ps.length ? '(' + ps.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ') + ')' : '()',
 							pick: function(){ placeMethod(sym, fn); } };
 					});

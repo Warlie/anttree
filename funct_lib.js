@@ -192,7 +192,7 @@ de.auster_gmbh.semanticelement.REF = 5;
 	 		if(this.handling == de.auster_gmbh.semanticelement.REF)
 	 		{
 
-	 			this.refURI = node.value;
+	 			this.refURI = de.auster_gmbh.semanticelement.tools.resolveID(node);
 	 			//if(this.refURI.includes("#"))
 	 			//{
 	 			//	console.error(node);

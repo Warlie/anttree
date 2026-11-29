@@ -90,6 +90,13 @@ de.auster_gmbh.OntologyLoader = class {
             const res = nodes[i].getAttributeNS(NS_RDF, 'resource');
             if (res) imports.push(res);
         }
+        // .pedl: <rdfs:seeAlso pedl:src="PlugIn/plugin_interface.pedl"/> sagt, wo die
+        // Elternklasse beschrieben steht — wie qPortal (use_PEDL_file) nachladen (2026-11-29).
+        const seeAlso = doc.getElementsByTagNameNS('http://www.w3.org/2000/01/rdf-schema', 'seeAlso');
+        for (let i = 0; i < seeAlso.length; i++) {
+            const src = seeAlso[i].getAttributeNS('http://www.w3.org/2006/05/pedl-lib', 'src');
+            if (src && imports.indexOf(src) < 0) imports.push(src);
+        }
         return imports;
     }
 
