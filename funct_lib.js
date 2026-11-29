@@ -316,6 +316,12 @@ de.auster_gmbh.library.tools.xmlToTriple = function (node)
 		
 
 
+// Leerraum zwischen Tags ist Formatierung, kein Wert: steht neben ihm ein Element
+// (<ate:willBeShownBy>\n  <ate:GraphicManager …>), ist das Element das Objekt. Sonst
+// gewann der Zeilenumbruch als rdfs:Literal, und kein Theme liess sich darstellen.
+if(third_node.nodeType == Node.TEXT_NODE && !third_node.nodeValue.trim() &&
+	third_node.parentElement && third_node.parentElement.childElementCount > 0) return false;
+
 var handling = 0;
 if(third_node.nodeType == Node.TEXT_NODE) handling = de.auster_gmbh.semanticelement.tools.showHandlingToURI(third_node.parentElement.namespaceURI  + '#' +  third_node.parentElement.localName);
 if(third_node.nodeType == Node.ELEMENT_NODE ||

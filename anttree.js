@@ -78,7 +78,128 @@
 	'ate:App',
 	'Application for itself or for theme',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Toy');
-	
+
+	/*
+	*	ate:App — Lebenslauf (2026-11-28)
+	*
+	*	Eine App zeichnet NUR in die Flaeche, die ihr Gastgeber ihr gibt: ein eigenes
+	*	<svg x y width height class="ate-app">. Darin gilt ihr eigenes Koordinatensystem,
+	*	sie wird am Rand abgeschnitten, und Prozentangaben im CSS beziehen sich auf sie.
+	*	Das Aussehen steht NICHT im Code: die Elemente tragen nur class, alles andere
+	*	(Farbe, Lage, Groesse) kommt aus dem Stylesheet — ate:hasStyle, sonst das Default.
+	*
+	*	Gastgeber reichen die Flaeche als Kontext des onActivate-Ereignisses herein
+	*	({x, y, width, height}); ohne Kontext gilt die freie Flaeche des Editors.
+	*/
+	de.auster_gmbh.library.appHost = {
+		SVG_NS: 'http://www.w3.org/2000/svg',
+		DEFAULT_STYLE: 'anttree/css/app_default.css',
+		HAS_STYLE: 'http://www.auster-gmbh.de/2010/08/anttree-lib#hasStyle',
+
+		// Freie Flaeche des Editors: das Fenster ohne die linke Leiste und ohne die
+		// Themenleiste unten. Vorlaeufig gerechnet wie die Leisten selbst (aus
+		// window.inner*); spaeter meldet der Editor sie, auch beim Ein-/Ausklappen.
+		freeArea: function()
+		{
+			var left = 100, top = 10, bottom = 130;
+			return { x: left, y: top,
+				width: Math.max(0, window.innerWidth - left - 10),
+				height: Math.max(0, window.innerHeight - top - bottom) };
+		},
+
+		// Rahmen auf der freien Flaeche des Editors (ohne Gastgeber-Knoten) folgen
+		// dem Fenster. Nur x/y/width/height werden nachgesetzt; was darin steht,
+		// haengt per CSS an 100% und folgt von selbst.
+		place: function(frame, area)
+		{
+			frame.setAttribute('x', area.x);
+			frame.setAttribute('y', area.y);
+			frame.setAttribute('width', area.width);
+			frame.setAttribute('height', area.height);
+		},
+		follow: function(frame)
+		{
+			frame.setAttribute('data-host', 'editor');
+			if(this._listening) return;
+			this._listening = true;
+			var host = this, pending = false;
+			window.addEventListener('resize', function()
+			{
+				if(pending) return;
+				pending = true;
+				window.requestAnimationFrame(function()
+				{
+					pending = false;
+					var area = host.freeArea();
+					var frames = document.querySelectorAll('svg.ate-app[data-host="editor"]');
+					for(var i = 0; i < frames.length; i++) host.place(frames[i], area);
+				});
+			});
+		},
+
+		// Ebene fuer alle Apps, zuunterst im Dokument — die Leisten bleiben darueber.
+		layer: function()
+		{
+			var layer = document.getElementById('ate_apps');
+			if(layer) return layer;
+			var root = document.getElementById('svg2') || document.querySelector('svg');
+			layer = document.createElementNS(this.SVG_NS, 'g');
+			layer.setAttribute('id', 'ate_apps');
+			root.insertBefore(layer, root.firstChild);
+			return layer;
+		}
+	};
+
+	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
+	function(som)
+	{
+		var mysom = som;
+		var host = de.auster_gmbh.library.appHost;
+		var frame = null;
+
+		var styleOf = function()
+		{
+			var edges = mysom.currentObject.output && mysom.currentObject.output[host.HAS_STYLE];
+			if(edges && edges.length > 0 && edges[0].successor)
+			{
+				var href = String(edges[0].successor.toString()).trim();
+				if(href) return href;
+			}
+			return host.DEFAULT_STYLE;
+		};
+
+		mysom.currentObject.onActivate = function(type, message)
+		{
+			var ctx  = (message && message.getContext) ? message.getContext() : null;
+			var area = (ctx && ctx.width !== undefined) ? ctx : host.freeArea();
+			var parent = (ctx && ctx.node) ? ctx.node : host.layer();
+
+			if(frame) frame.remove();
+			frame = document.createElementNS(host.SVG_NS, 'svg');
+			frame.setAttribute('class', 'ate-app');
+			frame.setAttribute('data-app', mysom.currentObject.getName());
+			host.place(frame, area);
+			if(!(ctx && ctx.node)) host.follow(frame);   // ohne Gastgeber-Knoten: Editorflaeche
+
+			// Stylesheet liegt im Rahmen: es kommt und geht mit der App.
+			var style = document.createElementNS(host.SVG_NS, 'style');
+			style.textContent = '@import url("' + styleOf() + '");';
+			frame.appendChild(style);
+
+			// Der Kasten: nur eine Klasse, keine Lage, keine Farbe.
+			var box = document.createElementNS(host.SVG_NS, 'rect');
+			box.setAttribute('class', 'ate-app-frame');
+			frame.appendChild(box);
+
+			parent.appendChild(frame);
+		};
+
+		mysom.currentObject.onDeactivate = function(type, message)
+		{
+			if(frame) { frame.remove(); frame = null; }
+		};
+	});
+
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Toy',
@@ -201,6 +322,15 @@
  	}
  	);
  	
+ 	// ate:hasStyle — Pfad des Stylesheets einer App, als Text (2026-11-28)
+ 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
+	1,
+	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#hasStyle',
+	'ate:hasStyle',
+	'stylesheet of an app; without it the default stylesheet applies',
+	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
+
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
@@ -261,6 +391,25 @@
  	  	var listOfIllustrations = new Array();
  	  	var curelement = null;
  	  	var page = 0;
+ 	  	var nestedApps = [];   // ate:App in der Illustration — kommen und gehen mit ihr
+ 	  	var APP = 'http://www.auster-gmbh.de/2010/08/anttree-lib#App';
+ 	  	var isApp = function(el)
+ 	  	{
+ 	  		return (typeof el.isSubObjectOf === 'function' && el.isSubObjectOf(APP)) ||
+ 	  			(typeof el.isSubClassOf === 'function' && el.isSubClassOf(APP));
+ 	  	};
+ 	  	var activateApps = function()
+ 	  	{
+ 	  		for(var i = 0; i < nestedApps.length; i++)
+ 	  			nestedApps[i].onActivate('*',
+ 	  				new de.auster_gmbh.library.tools.eventObject('onActivate', mysom.currentObject,
+ 	  					de.auster_gmbh.library.appHost.freeArea()));
+ 	  	};
+ 	  	var deactivateApps = function()
+ 	  	{
+ 	  		for(var i = 0; i < nestedApps.length; i++)
+ 	  			if(nestedApps[i].onDeactivate) nestedApps[i].onDeactivate('*', null);
+ 	  	};
  	  	var baseTheme = function(semElement,GraphicBag) //never used
  	  	{
  	  		//console.debug("baseTheme");
@@ -275,6 +424,13 @@
  	  	{
  	  		console.debug('[createTheme] element:', semElement && semElement.getName ? semElement.getName() : semElement,
  	  			'bag_many:', semElement && semElement.bag_many ? semElement.bag_many() : '?');
+
+ 	  		if(isApp(semElement) && semElement.onActivate)
+ 	  		{
+ 	  			console.debug('[createTheme] → ate:App:', semElement.getName());
+ 	  			if(nestedApps.indexOf(semElement) < 0) nestedApps.push(semElement);
+ 	  			return;
+ 	  		}
 
  	  		if(semElement.getName() == 'http://www.w3.org/2000/svg#g')
  	  		{
@@ -353,9 +509,13 @@
 						ill.hide = function() { bag.hide(); };
 						ill.show = function() { bag.show(); };
 					})(listOfIllustrations[page], myGraphicBag);
+					activateApps();
 				}
 			} else
+			{
 				listOfIllustrations[0].show();
+				activateApps();
+			}
 			}else
 			console.warn("There ist no existing list of Illustrations! " + 
 				de.auster_gmbh.semanticelement.semantic_web.getLabelOf(mysom.currentObject));
@@ -365,6 +525,7 @@
   		mysom.currentObject.onDeactivate = function( type , message )
   		{
   			listOfIllustrations[0].hide();
+  			deactivateApps();
 			//listOfIllustrations[0].remove();
 			//listOfIllustrations[0] = new de.auster_gmbh.graphicelement.visualBag();
 		}
@@ -2573,8 +2734,11 @@ helpvar.getNewBagEntryEvent  = function(event)
 				}
 			} else {
 				for (var i = 0; i < rows.length; i++) {
+					// Platzhalterzeilen sind schlichte Objekte {label, uri}, keine Knoten —
+					// obj.getName() warf hier, sobald ein Panel ohne Daten aktiviert wurde.
 					var obj = rows[i];
-					myGraphicBag.add(makeText(obj.getName(), myX, myY + i * ROW_HEIGHT, STYLE_LABEL));
+					var txt = (obj && obj.getName) ? obj.getName() : (obj.label || obj.uri || String(obj));
+					myGraphicBag.add(makeText(txt, myX, myY + i * ROW_HEIGHT, STYLE_LABEL));
 				}
 			}
 

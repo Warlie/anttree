@@ -1,0 +1,15 @@
+/* Default-Aussehen einer ate:App (2026-11-28).
+ * Die App liefert nur Struktur und Klassen; alles Sichtbare steht hier.
+ * Lage und Groesse beziehen sich auf die Flaeche der App (ihr eigenes <svg>),
+ * nicht auf das Fenster: 100% heisst "so viel Platz, wie der Gastgeber gibt". */
+
+svg.ate-app .ate-app-frame {
+	x: 20px;
+	y: 20px;
+	width: calc(100% - 40px);
+	height: calc(100% - 40px);
+	rx: 12px;
+	fill: #f4f7ee;
+	stroke: #b9c14f;
+	stroke-width: 3px;
+}

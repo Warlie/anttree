@@ -16,6 +16,12 @@
  	this.listURLs[6] = 'http://www.auster-gmbh.de/ontologies/realestate/individuals';
  	
  	
+ 	// ?onto=<uri>,<uri>  ersetzt die Liste,  ?onto=  (leer) laedt gar keine Ontologie.
+ 	// Ohne den Parameter bleibt alles wie oben — fuer Arbeit an der Grafik ohne Ladezeit.
+ 	var _onto = new URLSearchParams(window.location.search).get('onto');
+ 	if(_onto !== null)
+ 		this.listURLs = _onto.split(',').map(function(u){ return u.trim(); }).filter(function(u){ return u !== ''; });
+
  	//this.listURLs[0] = 'http://www.auster-gmbh.de/biology/taxonomic_theme';
  	
  	
@@ -116,6 +122,22 @@
  	de.auster_gmbh.library.controlelements.controllvis = obj;
  	
  	de.auster_gmbh.library.controlelements.controlbar(obj,window.innerWidth,this.curheight);
+	
+	// Fenstergroesse geaendert: linke Leiste neu (pos -1 = der Fenstereintrag,
+	// elementArray[0]); controlbaradd nimmt weiter das Groesste aus Fenster und Panels.
+	var cc = this, ccPending = false;
+	window.addEventListener('resize', function()
+	{
+		if(ccPending) return;
+		ccPending = true;
+		window.requestAnimationFrame(function()
+		{
+			ccPending = false;
+			cc.curheight = window.innerHeight;
+			de.auster_gmbh.library.controlelements.controlbaradd(cc.mainGraphic,
+				window.innerWidth, window.innerHeight, -1);
+		});
+	});
 	
 
  	
@@ -848,21 +870,10 @@
   	
   	this.display = new Array();
   	
-  	this.event = function( type , message )
-  	{
-  	
-	if( !(message instanceof de.auster_gmbh.library.tools.eventObject) )
-	{
- 		if(type == 'init')
-  		{
-			this.mySVGObj = document.getElementById(this.myNodeid);
-			this.mySVGBarObj = document.getElementById(this.myBarNodeid);
-			de.auster_gmbh.library.commonrefs.STDNODE = this.mySVGBarObj;
-			de.auster_gmbh.library.commonrefs.STDLISTENER = this.pfad;
-			
-			de.auster_gmbh.semanticelement.SOM.tagInDoc = this.mySVGObj;
-			de.auster_gmbh.semanticelement.SOM.callRef = this.pfad;
-			 	
+ 	// Themenleiste unten aufbauen, Masse aus dem aktuellen Fenster (2026-11-29:
+ 	// aus dem init-Zweig herausgezogen, damit resize sie neu zeichnen kann).
+ 	this.buildDisplayBar = function()
+ 	{
 			var viscont = new de.auster_gmbh.graphicelement.visualBag();
 			var symbolBag = new de.auster_gmbh.graphicelement.visualBag();					
 			var visEl = new de.auster_gmbh.graphicelement.visualElement();
@@ -960,6 +971,58 @@
 			
 			this.display[0] = viscont;
 			this.display[1] = symbolBag;
+ 	};
+
+ 	// Fenstergroesse geaendert: Leiste neu zeichnen, offen bleibt offen.
+ 	this.resizeDisplayBar = function()
+ 	{
+ 		if(!this.display[0]) return;
+ 		var open = !this.display[0].closed;
+ 		this.display[0].remove();
+ 		this.buildDisplayBar();
+ 		if(open)
+ 		{
+ 			de.auster_gmbh.library.tools.displayElements.assembleThemeBar(
+ 			this.display[1],
+ 			this.display[0].top,
+ 			this.display[0].left,
+ 			this.display[0].width,
+ 			this.display[0].hight,
+ 			this.mySVGBarObj,
+ 			this.pfad);
+ 			this.display[0].transit(this.display[0].width, 0);
+ 			this.display[0].closed = false;
+ 		}
+ 	};
+ 	
+  	this.event = function( type , message )
+  	{
+  	
+	if( !(message instanceof de.auster_gmbh.library.tools.eventObject) )
+	{
+ 		if(type == 'init')
+  		{
+			this.mySVGObj = document.getElementById(this.myNodeid);
+			this.mySVGBarObj = document.getElementById(this.myBarNodeid);
+			de.auster_gmbh.library.commonrefs.STDNODE = this.mySVGBarObj;
+			de.auster_gmbh.library.commonrefs.STDLISTENER = this.pfad;
+			
+			de.auster_gmbh.semanticelement.SOM.tagInDoc = this.mySVGObj;
+			de.auster_gmbh.semanticelement.SOM.callRef = this.pfad;
+			 	
+			this.buildDisplayBar();
+			
+			var bar = this, pending = false;
+			window.addEventListener('resize', function()
+			{
+				if(pending) return;
+				pending = true;
+				window.requestAnimationFrame(function()
+				{
+					pending = false;
+					bar.resizeDisplayBar();
+				});
+			});
 			
 		}
 		
