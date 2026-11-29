@@ -102,12 +102,14 @@
 		DEFAULT_STYLE: 'anttree/css/app_default.css',
 		HAS_STYLE: 'http://www.auster-gmbh.de/2010/08/anttree-lib#hasStyle',
 
-		// Freie Flaeche des Editors: das Fenster ohne die linke Leiste und ohne die
-		// Themenleiste unten. Vorlaeufig gerechnet wie die Leisten selbst (aus
-		// window.inner*); spaeter meldet der Editor sie, auch beim Ein-/Ausklappen.
+		// Freie Flaeche des Editors: das Fenster rechts vom eingefahrenen Werkzeugfeld
+		// (dunkles Band 45px + Rand des Felds bis x=95). Oben und unten volle Hoehe —
+		// den Abstand gibt das CSS des Kastens. Unten wird NICHTS freigehalten:
+		// die Themenleiste faehrt ein, und ausgefahren liegt sie — wie das Werkzeugfeld —
+		// UEBER der App-Ebene (STW 2026-11-29: der Platz der Leisten wird mitgenutzt).
 		freeArea: function()
 		{
-			var left = 100, top = 10, bottom = 130;
+			var left = 100, top = 0, bottom = 0;
 			return { x: left, y: top,
 				width: Math.max(0, window.innerWidth - left - 10),
 				height: Math.max(0, window.innerHeight - top - bottom) };
