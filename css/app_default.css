@@ -113,3 +113,18 @@ svg.ate-construct-plus:hover .ate-construct-plus-disc {
 svg.ate-construct-choosing > svg.ate-construct-plus {
 	visibility: hidden;
 }
+
+/* Kinder ohne eigenes Zeichnen (z. B. ate:Process): schlichter Rahmen mit Label */
+svg.ate-element .ate-element-frame {
+	x: 20px; y: 20px;
+	width: calc(100% - 40px); height: calc(100% - 40px);
+	rx: 12px;
+	fill: #ffffff;
+	stroke: #b9c14f;
+	stroke-width: 2px;
+	stroke-dasharray: 6 4;
+}
+svg.ate-element .ate-element-label {
+	font: 14px sans-serif;
+	fill: #5c602f;
+}

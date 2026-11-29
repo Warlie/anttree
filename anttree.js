@@ -169,9 +169,79 @@
 				if(!c || seen.indexOf(c) >= 0) continue;
 				seen.push(c);
 				if(this.isApp(c)) { if(c.onActivate) out.push(c); }
+				else if(this.isToy(c)) out.push(c);   // ohne eigenes Zeichnen: schlichter Rahmen
 				else this.childApps(c, out, seen);
 			}
 			return out;
+		},
+
+		TOY: 'http://www.auster-gmbh.de/2010/08/anttree-lib#Toy',
+		isToy: function(el)
+		{
+			return !!el && typeof el.isSubObjectOf === 'function' && el.isSubObjectOf(this.TOY);
+		},
+		canDraw: function(el) { return !!el && typeof el.onActivate === 'function'; },
+
+		// Wo steckt `target` unter `root`? {holder, index} des Bags, der es fuehrt —
+		// auch durch Panels hindurch.
+		containerOf: function(root, target, seen)
+		{
+			seen = seen || [];
+			if(!root || typeof root.bag_many !== 'function' || seen.indexOf(root) >= 0) return null;
+			seen.push(root);
+			for(var i = 0; i < root.bag_many(); i++)
+				if(root.getBagElement(i) === target) return { holder: root, index: i };
+			for(var j = 0; j < root.bag_many(); j++)
+			{
+				var hit = this.containerOf(root.getBagElement(j), target, seen);
+				if(hit) return hit;
+			}
+			return null;
+		},
+
+		// Neues Exemplar einer Klasse, benannt im Namensraum von `near`
+		// (<ns>#<klasse>_<n>), damit Plaetze und Rahmen es auseinanderhalten.
+		newInstance: function(classURI, near)
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var obj = sw.getObjecttoClazz(classURI);
+			var base = String(near && near.getName ? near.getName() : classURI).split('#')[0] + '#'
+				+ classURI.split('#').pop().toLowerCase() + '_';
+			for(var n = 1; n < 10000; n++)
+			{
+				var uri = base + n, taken = true;
+				try { sw.getObjByRepresentationObj(uri); } catch(e) { taken = false; }
+				if(taken) continue;
+				sw.getObjecttoClazz('http://www.w3.org/1999/02/22-rdf-syntax-ns#about').about(obj, uri);
+				break;
+			}
+			return obj;
+		},
+
+		// Ein Kind ohne eigenes Zeichnen (z. B. ate:Process): schlichter Rahmen mit Label.
+		plain: function(frame, el, area)
+		{
+			var name = el.getName(), node = null;
+			var all = frame.querySelectorAll(':scope > svg.ate-element');
+			for(var i = 0; i < all.length; i++) if(all[i].getAttribute('data-app') === name) node = all[i];
+			if(!node)
+			{
+				node = document.createElementNS(this.SVG_NS, 'svg');
+				node.setAttribute('class', 'ate-element');
+				node.setAttribute('data-app', name);
+				var box = document.createElementNS(this.SVG_NS, 'rect');
+				box.setAttribute('class', 'ate-element-frame');
+				node.appendChild(box);
+				var text = document.createElementNS(this.SVG_NS, 'text');
+				text.setAttribute('class', 'ate-element-label');
+				text.setAttribute('x', '50%'); text.setAttribute('y', '50%');
+				text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
+				var lbl = el.superObj && el.superObj.getName ? el.superObj.getName() : name;
+				text.textContent = lbl.split('#').pop() + ' · ' + name.split('#').pop();
+				node.appendChild(text);
+				frame.appendChild(node);
+			}
+			this.place(node, area);
 		},
 
 		// Platz einer inneren App im Rahmen ihres Gastgebers. Vorgabe: gleiche Spalten,
@@ -294,7 +364,9 @@
 			for(var i = 0; i < children.length; i++)
 			{
 				var area = host.slotArea(frame, children[i], i, children.length);
-				if(children[i].placeIn && children[i].isShown && children[i].isShown())
+				if(!host.canDraw(children[i]))
+					host.plain(frame, children[i], area);
+				else if(children[i].placeIn && children[i].isShown && children[i].isShown())
 					children[i].placeIn(area);
 				else
 					children[i].onActivate('*', new de.auster_gmbh.library.tools.eventObject(
@@ -312,6 +384,24 @@
 		mysom.currentObject.isShown = function() { return !!frame; };
 		mysom.currentObject.frameNode = function() { return frame; };
 
+		// Der Bag hat sich geaendert (Construct hat sich ersetzt): Kinder neu einsammeln,
+		// Weggefallene abbauen samt Platz, Neue zeichnen.
+		mysom.currentObject.refreshChildren = function()
+		{
+			if(!frame) return;
+			var now = host.childApps(mysom.currentObject);
+			var names = now.map(function(c){ return c.getName(); });
+			children.forEach(function(c)
+			{
+				if(now.indexOf(c) < 0 && host.canDraw(c) && c.onDeactivate) c.onDeactivate('*', null);
+			});
+			var stale = frame.querySelectorAll(':scope > rect.ate-app-slot, :scope > svg.ate-element');
+			for(var i = 0; i < stale.length; i++)
+				if(names.indexOf(stale[i].getAttribute('data-app')) < 0) stale[i].remove();
+			children = now;
+			relayout();
+		};
+
 		mysom.currentObject.onDeactivate = function(type, message)
 		{
 			for(var i = 0; i < children.length; i++)
@@ -328,7 +418,8 @@
 	*	Ziel (STW): ein Tipp aufs Plus oeffnet eine Auswahlliste; Construct ersetzt sich
 	*	durch das gewaehlte Element, das — wenn es Kinder kennt — wieder ein Plus traegt.
 	*	Schritt 2: der Tipp oeffnet die Auswahlliste (was der Gastgeber per i_take
-	*	aufnimmt, gruppiert nach i_am); eine Wahl meldet sich noch in der Konsole.
+	*	aufnimmt, gruppiert nach i_am). Schritt 3: die Wahl ersetzt Construct im Bag
+	*	des Gastgebers; nimmt das Neue etwas auf, traegt es wieder eine Construct.
 	*
 	*	Das Plus liegt in einem eigenen <svg class="ate-construct-plus"> ueber die ganze
 	*	Flaeche, mit viewBox um den Nullpunkt: so steht es immer in der Mitte und waechst
@@ -385,6 +476,28 @@
 				byKind[key].items.push(t);
 			});
 			return groups;
+		};
+
+		// Construct tritt ab: ein neues Exemplar der gewaehlten Klasse nimmt ihren
+		// Platz im Bag des Gastgebers ein — auch wenn es dort eigentlich nicht stehen
+		// koennte (STW: dann dennoch als Kind hinein). Nimmt es selbst etwas auf, bekommt
+		// es eine neue Construct mit Plus. Nur im Netz, nicht im Dokument.
+		var replaceBy = function(cls)
+		{
+			var spot = host.containerOf(hostApp, me);
+			if(!spot)
+			{
+				console.warn('[Construct] nicht im Bag des Gastgebers gefunden:', me.getName());
+				return;
+			}
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var fresh = host.newInstance(nameOf(cls), me);
+			spot.holder.bag[spot.index] = fresh;
+			if(host.statements(fresh, 'i_take').length)
+				sw.addBag(fresh, host.newInstance(ATE + 'Construct', me));
+			console.info('[Construct]', me.getName(), '->', fresh.getName());
+			me.onDeactivate('*', null);
+			if(hostApp && hostApp.refreshChildren) hostApp.refreshChildren();
 		};
 
 		var closeMenu = function()
@@ -453,8 +566,8 @@
 					item.addEventListener('click', function(ev)
 					{
 						ev.stopPropagation();
-						console.info('[Construct] gewaehlt:', nameOf(cls), 'fuer', me.getName(), '— Ersetzen folgt');
 						closeMenu();
+						replaceBy(cls);
 					});
 					box.appendChild(item);
 				});
