@@ -808,7 +808,8 @@
 		// kleines Plus oben rechts, beim Hover Name und Beschreibung (rdfs:comment).
 		// Verweist auf die Klasse (data-class); ein Exemplar im Netz entsteht noch nicht.
 		var COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
-		var symbols = [];   // {cls, x, y} — ueberlebt Aus/Ein des Editors
+		// Symbole: {kind:'class'|'method', cls, fn, parent, x, y} — ueberleben Aus/Ein.
+		var symbols = [];
 		var commentOf = function(c)
 		{
 			var e = c && c.output && c.output[COMMENT];
@@ -816,21 +817,92 @@
 			var p = host.statements(c, 'elements_purpose')[0];
 			return t || (p ? String(p.toString()) : '');
 		};
+		var bagOf = function(x)
+		{
+			var out = [];
+			if(x && typeof x.bag_many === 'function')
+				for(var i = 0; i < x.bag_many(); i++) out.push(x.getBagElement(i));
+			return out;
+		};
+		var isFunction = function(x)
+		{
+			return !!x && typeof x.isSubObjectOf === 'function' &&
+				(x.isSubObjectOf(PEDL + 'Instance-Function') || x.isSubObjectOf(PEDL + 'Object_Function'));
+		};
+		// Methoden einer Klasse: Funktionen in ihrem Bag (createfunction) und
+		// pedl:Object_Function, die nur ueber den Namen <Klasse>.<methode> zu ihr gehoeren.
+		var methodsOf = function(c)
+		{
+			var list = bagOf(c).filter(isFunction);
+			var prefix = host.nameOf(c).split('#').pop() + '.';
+			var S = new de.auster_gmbh.library.tools.SPARQLObject(de.auster_gmbh.semanticelement.semantic_web);
+			S.getSubClasses(PEDL + 'Object_Function').toArray().forEach(function(f)
+			{
+				var local = host.nameOf(f).split('#').pop();
+				if(local.indexOf(prefix) === 0 && list.indexOf(f) < 0) list.push(f);
+			});
+			return list;
+		};
+		var paramsOf = function(fn) { return bagOf(fn); };
+
 		var place = function(c)
 		{
-			var n = symbols.length;
-			var sym = { cls: c, x: 60 + (n % 4) * 170, y: 90 + Math.floor(n / 4) * 80 };
+			var n = symbols.filter(function(x){ return x.kind === 'class'; }).length;
+			var sym = { kind: 'class', cls: c, x: 60, y: 90 + n * 160 };
 			symbols.push(sym);
 			draw(sym);
 		};
+		var placeMethod = function(parent, fn)
+		{
+			var k = symbols.filter(function(x){ return x.parent === parent; }).length;
+			var sym = { kind: 'method', fn: fn, parent: parent, x: parent.x + k * 170, y: parent.y + 90 };
+			symbols.push(sym);
+			draw(sym);
+			drawLinks();
+		};
+
+		var linkLayer = function(frame)
+		{
+			var l = frame.querySelector(':scope > g.ate-editor-links');
+			if(!l)
+			{
+				l = document.createElementNS(host.SVG_NS, 'g');
+				l.setAttribute('class', 'ate-editor-links');
+				var box = frame.querySelector(':scope > rect.ate-app-frame');
+				frame.insertBefore(l, box ? box.nextSibling : frame.firstChild);
+			}
+			return l;
+		};
+		var drawLinks = function()
+		{
+			var frame = me.frameNode();
+			if(!frame) return;
+			var l = linkLayer(frame);
+			while(l.firstChild) l.removeChild(l.firstChild);
+			symbols.forEach(function(sym)
+			{
+				if(!sym.parent) return;
+				var line = document.createElementNS(host.SVG_NS, 'line');
+				line.setAttribute('class', 'ate-editor-link');
+				line.setAttribute('x1', sym.parent.x + sym.parent.w / 2); line.setAttribute('y1', sym.parent.y + sym.parent.h / 2);
+				line.setAttribute('x2', sym.x + sym.w / 2); line.setAttribute('y2', sym.y + sym.h / 2);
+				l.appendChild(line);
+			});
+		};
+
 		var draw = function(sym)
 		{
 			var frame = me.frameNode();
 			if(!frame) return;
-			var NS = host.SVG_NS, W = 140, H = 40;
+			var NS = host.SVG_NS;
+			var subject = sym.kind === 'class' ? sym.cls : sym.fn;
+			var params  = sym.kind === 'method' ? paramsOf(sym.fn) : [];
+			var W = sym.w = sym.kind === 'class' ? 140 : Math.max(140, 24 * (params.length + 1));
+			var H = sym.h = 40;
+
 			var g = document.createElementNS(NS, 'g');
-			g.setAttribute('class', 'ate-editor-symbol');
-			g.setAttribute('data-class', host.nameOf(sym.cls));
+			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + sym.kind);
+			g.setAttribute('data-class', host.nameOf(subject));
 			var move = function(){ g.setAttribute('transform', 'translate(' + sym.x + ',' + sym.y + ')'); };
 			move();
 
@@ -842,37 +914,76 @@
 			text.setAttribute('class', 'ate-editor-symbol-label');
 			text.setAttribute('x', W / 2); text.setAttribute('y', H / 2);
 			text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
-			text.textContent = host.labelOf(sym.cls);
+			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop() : host.labelOf(subject);
 			g.appendChild(text);
+
+			var describe = commentOf(subject) || host.nameOf(subject);
+			if(sym.kind === 'method')
+				describe = (params.length ? 'parameters: ' + params.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ')
+					: 'no parameters') + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
 			var tip = document.createElementNS(NS, 'title');
-			tip.textContent = host.labelOf(sym.cls) + (commentOf(sym.cls) ? ' — ' + commentOf(sym.cls) : '');
+			tip.textContent = host.labelOf(subject) + ' — ' + describe;
 			g.appendChild(tip);
 
-			// kleines Plus oben rechts — startet kein Verschieben
-			var plus = host.button('ate-editor-symbol-add', '+', function()
+			if(sym.kind === 'class')
 			{
-				console.info('[Editor] Plus an', host.nameOf(sym.cls));
-			});
-			plus.setAttribute('x', W - 10); plus.setAttribute('y', -10);
-			plus.setAttribute('width', '20'); plus.setAttribute('height', '20');
-			plus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
-			g.appendChild(plus);
+				// kleines Plus: Liste der Methoden — startet kein Verschieben
+				var plus = host.button('ate-editor-symbol-add', '+', function()
+				{
+					var items = methodsOf(sym.cls).map(function(fn)
+					{
+						var ps = paramsOf(fn);
+						return { key: host.nameOf(fn), label: host.labelOf(fn).split('.').pop(),
+							purpose: ps.length ? '(' + ps.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ') + ')' : '()',
+							pick: function(){ placeMethod(sym, fn); } };
+					});
+					host.menu(frame, 'Methods of ' + host.labelOf(sym.cls),
+						[{ title: 'Methods', items: items, empty: 'no methods known' }]);
+				});
+				plus.setAttribute('x', W - 10); plus.setAttribute('y', -10);
+				plus.setAttribute('width', '20'); plus.setAttribute('height', '20');
+				plus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+				g.appendChild(plus);
+			}
+			else
+			{
+				// oben ein Punkt je Parameter, unten ein Punkt fuer die Rueckgabe
+				params.forEach(function(p, i)
+				{
+					var dot = document.createElementNS(NS, 'circle');
+					dot.setAttribute('class', 'ate-editor-param');
+					dot.setAttribute('cx', W * (i + 1) / (params.length + 1)); dot.setAttribute('cy', '0');
+					dot.setAttribute('r', '5');
+					var t = document.createElementNS(NS, 'title');
+					t.textContent = host.labelOf(p);
+					dot.appendChild(t);
+					g.appendChild(dot);
+				});
+				var ret = document.createElementNS(NS, 'circle');
+				ret.setAttribute('class', 'ate-editor-return');
+				ret.setAttribute('cx', W / 2); ret.setAttribute('cy', H);
+				ret.setAttribute('r', '5');
+				var rt = document.createElementNS(NS, 'title');
+				rt.textContent = 'return';
+				ret.appendChild(rt);
+				g.appendChild(ret);
+			}
 
 			// Hover: Name und Beschreibung (sichtbar ueber CSS :hover)
 			var info = document.createElementNS(NS, 'foreignObject');
 			info.setAttribute('class', 'ate-editor-symbol-info');
-			info.setAttribute('x', '0'); info.setAttribute('y', H + 6);
+			info.setAttribute('x', '0'); info.setAttribute('y', H + 8);
 			info.setAttribute('width', '260'); info.setAttribute('height', '90');
 			var XHTML = 'http://www.w3.org/1999/xhtml';
 			var div = document.createElementNS(XHTML, 'div');
 			div.setAttribute('class', 'ate-editor-symbol-info-box');
-			var b = document.createElementNS(XHTML, 'b'); b.textContent = host.labelOf(sym.cls);
-			var sp = document.createElementNS(XHTML, 'span'); sp.textContent = commentOf(sym.cls) || host.nameOf(sym.cls);
+			var b = document.createElementNS(XHTML, 'b'); b.textContent = host.labelOf(subject);
+			var sp = document.createElementNS(XHTML, 'span'); sp.textContent = describe;
 			div.appendChild(b); div.appendChild(sp);
 			info.appendChild(div);
 			g.appendChild(info);
 
-			// Verschieben im Feld, innerhalb des Rahmens
+			// Verschieben im Feld, innerhalb des Rahmens; Linien folgen
 			g.addEventListener('pointerdown', function(ev)
 			{
 				if(ev.button !== undefined && ev.button !== 0) return;
@@ -882,6 +993,7 @@
 				pt.x = ev.clientX; pt.y = ev.clientY;
 				var start = pt.matrixTransform(m), ox = sym.x, oy = sym.y;
 				g.classList.add('ate-dragging');
+				g.parentNode.appendChild(g);   // nach vorn
 				try { g.setPointerCapture(ev.pointerId); } catch(e) {}
 				var onMove = function(e2)
 				{
@@ -892,6 +1004,7 @@
 					sym.x = Math.min(Math.max(20, ox + p2.x - start.x), Math.max(20, FW - 20 - W));
 					sym.y = Math.min(Math.max(20, oy + p2.y - start.y), Math.max(20, FH - 20 - H));
 					move();
+					drawLinks();
 				};
 				var onUp = function()
 				{
@@ -914,6 +1027,7 @@
 			var frame = me.frameNode();
 			if(!frame) return;
 			symbols.forEach(draw);
+			drawLinks();
 			frame.appendChild(host.button('ate-editor-add', '+', function()
 			{
 				host.menu(frame, 'PEDL classes', pedlClasses(), 'No PEDL classes known.');

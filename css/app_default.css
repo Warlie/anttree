@@ -176,3 +176,20 @@ svg.ate-editor-symbol-add { cursor: pointer; }
 	padding: 6px 8px;
 }
 .ate-editor-symbol-info-box b { display: block; }
+.ate-editor-method .ate-editor-symbol-box { stroke: #8a9230; }
+.ate-editor-method .ate-editor-symbol-label { fill: #5c602f; }
+.ate-editor-link {
+	stroke: #264e87;
+	stroke-width: 1.5px;
+	stroke-dasharray: 4 3;
+}
+.ate-editor-param {
+	fill: #ffffff;
+	stroke: #264e87;
+	stroke-width: 2px;
+}
+.ate-editor-return {
+	fill: #bac04f;
+	stroke: #8a9230;
+	stroke-width: 2px;
+}
