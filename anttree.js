@@ -327,7 +327,8 @@
 	*	Sieht aus wie jede ate:App und traegt ein grosses Plus in der Mitte.
 	*	Ziel (STW): ein Tipp aufs Plus oeffnet eine Auswahlliste; Construct ersetzt sich
 	*	durch das gewaehlte Element, das — wenn es Kinder kennt — wieder ein Plus traegt.
-	*	Heute meldet der Tipp sich nur in der Konsole.
+	*	Schritt 2: der Tipp oeffnet die Auswahlliste (was der Gastgeber per i_take
+	*	aufnimmt, gruppiert nach i_am); eine Wahl meldet sich noch in der Konsole.
 	*
 	*	Das Plus liegt in einem eigenen <svg class="ate-construct-plus"> ueber die ganze
 	*	Flaeche, mit viewBox um den Nullpunkt: so steht es immer in der Mitte und waechst
@@ -349,8 +350,124 @@
 		var me = som.currentObject;
 		var appActivate = me.onActivate;
 
+		var hostApp = null;   // wer Construct beherbergt (Absender des onActivate)
+		var menu = null;
+
+		var ATE = 'http://www.auster-gmbh.de/2010/08/anttree-lib#';
+		var LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+		var nameOf = function(x) { return x && x.getName ? x.getName() : String(x); };
+		var short  = function(x) { return nameOf(x).split('#').pop(); };
+		var labelOf = function(x)
+		{
+			var e = x && x.output && x.output[LABEL];
+			var t = (e && e.length && e[0].successor) ? String(e[0].successor.toString()).trim() : '';
+			return (t || short(x)).replace(/^ate:/, '');
+		};
+
+		// Was darf hier hinein? Die Aufnahme (i_take) des Gastgebers — hat er keine
+		// (etwa die Illustration ganz oben), die eigene. Angeboten wird jede Unterklasse
+		// von ate:Toy, deren i_am darunter passt, gruppiert nach ihrer Art.
+		var offers = function()
+		{
+			var takes = host.statements(hostApp, 'i_take');
+			if(!takes.length) takes = host.statements(me, 'i_take');
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var toys = new de.auster_gmbh.library.tools.SPARQLObject(sw)
+				.getSubClasses(ATE + 'Toy').toArray();
+			var groups = [], byKind = {};
+			toys.forEach(function(t)
+			{
+				if(nameOf(t) === ATE + 'Toy') return;
+				var kind = host.statements(t, 'i_am')[0];
+				if(!kind || !takes.some(function(tk){ return host.fits(kind, tk); })) return;
+				var key = nameOf(kind);
+				if(!byKind[key]) { byKind[key] = { kind: kind, items: [] }; groups.push(byKind[key]); }
+				byKind[key].items.push(t);
+			});
+			return groups;
+		};
+
+		var closeMenu = function()
+		{
+			if(menu) { menu.remove(); menu = null; }
+			var f = me.frameNode();
+			if(f) f.classList.remove('ate-construct-choosing');
+		};
+
+		var openMenu = function()
+		{
+			var frame = me.frameNode();
+			if(!frame) return;
+			closeMenu();
+			var XHTML = 'http://www.w3.org/1999/xhtml';
+			menu = document.createElementNS(host.SVG_NS, 'foreignObject');
+			menu.setAttribute('class', 'ate-construct-menu');
+			menu.setAttribute('x', '0'); menu.setAttribute('y', '0');
+			menu.setAttribute('width', '100%'); menu.setAttribute('height', '100%');
+
+			var box = document.createElementNS(XHTML, 'div');
+			box.setAttribute('class', 'ate-construct-menu-box');
+			var head = document.createElementNS(XHTML, 'div');
+			head.setAttribute('class', 'ate-construct-menu-head');
+			head.textContent = 'Was soll hierhin?';
+			var shut = document.createElementNS(XHTML, 'button');
+			shut.setAttribute('class', 'ate-construct-menu-close');
+			shut.setAttribute('type', 'button');
+			shut.textContent = '×';
+			shut.addEventListener('click', function(ev){ ev.stopPropagation(); closeMenu(); });
+			head.appendChild(shut);
+			box.appendChild(head);
+
+			var groups = offers();
+			if(!groups.length)
+			{
+				var none = document.createElementNS(XHTML, 'p');
+				none.setAttribute('class', 'ate-construct-menu-empty');
+				none.textContent = 'Hier nimmt nichts etwas auf.';
+				box.appendChild(none);
+			}
+			groups.forEach(function(g)
+			{
+				var title = document.createElementNS(XHTML, 'div');
+				title.setAttribute('class', 'ate-construct-menu-group');
+				title.textContent = labelOf(g.kind);
+				box.appendChild(title);
+				g.items.forEach(function(cls)
+				{
+					var item = document.createElementNS(XHTML, 'button');
+					item.setAttribute('type', 'button');
+					item.setAttribute('class', 'ate-construct-menu-item');
+					item.setAttribute('data-class', nameOf(cls));
+					var name = document.createElementNS(XHTML, 'span');
+					name.setAttribute('class', 'ate-construct-menu-name');
+					name.textContent = labelOf(cls);
+					item.appendChild(name);
+					var purpose = host.statements(cls, 'elements_purpose')[0];
+					if(purpose)
+					{
+						var p = document.createElementNS(XHTML, 'span');
+						p.setAttribute('class', 'ate-construct-menu-purpose');
+						p.textContent = String(purpose.toString());
+						item.appendChild(p);
+					}
+					item.addEventListener('click', function(ev)
+					{
+						ev.stopPropagation();
+						console.info('[Construct] gewaehlt:', nameOf(cls), 'fuer', me.getName(), '— Ersetzen folgt');
+						closeMenu();
+					});
+					box.appendChild(item);
+				});
+			});
+			menu.appendChild(box);
+			frame.appendChild(menu);
+			frame.classList.add('ate-construct-choosing');
+		};
+
 		me.onActivate = function(type, message)
 		{
+			hostApp = (message && message.getRequester) ? message.getRequester() : null;
+			menu = null;
 			appActivate.call(this, type, message);
 			var frame = me.frameNode();
 			if(!frame) return;
@@ -375,7 +492,7 @@
 			holder.addEventListener('click', function(ev)
 			{
 				ev.stopPropagation();
-				console.info('[Construct] Plus getippt:', me.getName(), '— Auswahlliste folgt');
+				openMenu();
 			});
 			frame.appendChild(holder);
 		};
