@@ -1018,13 +1018,21 @@
 			console.info('[Editor]', host.nameOf(subject), property.split('#').pop(), host.nameOf(object));
 		};
 
+		// Zeiger -> Koordinaten des Editors. Nicht ueber getScreenCTM: beim verschachtelten
+		// <svg x=…> rechnen Firefox und Chromium den Versatz verschieden (STW sah die
+		// Linie in Firefox um eine Kastenbreite daneben). Der Rahmen skaliert nicht —
+		// ein Pixel ist eine Einheit.
+		var toFrame = function(frame, ev)
+		{
+			var r = frame.getBoundingClientRect();
+			return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+		};
+
 		// Von einem Punkt ziehen: Linie folgt dem Zeiger, losgelassen ueber einem
 		// passenden Punkt wird verbunden.
 		var startWire = function(ev, from, frame)
 		{
 			ev.preventDefault(); ev.stopPropagation();
-			var m = frame.getScreenCTM().inverse();
-			var pt = frame.createSVGPoint();
 			var a = portPos(from);
 			var line = document.createElementNS(host.SVG_NS, 'line');
 			line.setAttribute('class', 'ate-editor-wire ate-editor-wire-draft');
@@ -1035,8 +1043,7 @@
 			try { target.setPointerCapture(ev.pointerId); } catch(e) {}
 			var onMove = function(e2)
 			{
-				pt.x = e2.clientX; pt.y = e2.clientY;
-				var p2 = pt.matrixTransform(m);
+				var p2 = toFrame(frame, e2);
 				line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
 			};
 			var onUp = function(e2)
@@ -1171,18 +1178,14 @@
 			{
 				if(ev.button !== undefined && ev.button !== 0) return;
 				ev.preventDefault(); ev.stopPropagation();
-				var m = frame.getScreenCTM().inverse();
-				var pt = frame.createSVGPoint();
-				pt.x = ev.clientX; pt.y = ev.clientY;
-				var start = pt.matrixTransform(m), ox = sym.x, oy = sym.y;
+				var start = toFrame(frame, ev), ox = sym.x, oy = sym.y;
 				g.classList.add('ate-dragging');
 				g.parentNode.appendChild(g);   // nach vorn
 				wireLayer(frame);              // Verdrahtung bleibt darueber
 				try { g.setPointerCapture(ev.pointerId); } catch(e) {}
 				var onMove = function(e2)
 				{
-					pt.x = e2.clientX; pt.y = e2.clientY;
-					var p2 = pt.matrixTransform(m);
+					var p2 = toFrame(frame, e2);
 					var FW = parseFloat(frame.getAttribute('width')) || 0;
 					var FH = parseFloat(frame.getAttribute('height')) || 0;
 					sym.x = Math.min(Math.max(20, ox + p2.x - start.x), Math.max(20, FW - 20 - W));
