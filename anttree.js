@@ -890,8 +890,19 @@
 		};
 		var paramsOf = function(fn) { return bagOf(fn); };
 
+		var PIPE = PEDL + 'pipe';
+		var wires = [];   // {a:{sym,port,index}, b:{sym,port,index}} — Rueckgabe->Pipe, Pipe->Parameter
 		var place = function(c)
 		{
+			if(host.nameOf(c) === PIPE)
+			{
+				// Pipe: eigener Typ — ein echtes Exemplar (Verteiler), gruen rein, blau raus
+				var k = symbols.filter(function(x){ return x.kind === 'pipe'; }).length;
+				var p = { kind: 'pipe', obj: host.newInstance(PIPE, me), x: 420 + k * 140, y: 90 };
+				symbols.push(p);
+				draw(p);
+				return;
+			}
 			var n = symbols.filter(function(x){ return x.kind === 'class'; }).length;
 			var sym = { kind: 'class', cls: c, x: 60, y: 90 + n * 160 };
 			symbols.push(sym);
@@ -933,6 +944,118 @@
 				line.setAttribute('x2', sym.x + sym.w / 2); line.setAttribute('y2', sym.y + sym.h / 2);
 				l.appendChild(line);
 			});
+			wires.forEach(function(w)
+			{
+				var a = portPos(w.a), b = portPos(w.b);
+				var line = document.createElementNS(host.SVG_NS, 'line');
+				line.setAttribute('class', 'ate-editor-wire');
+				line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+				line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+				l.appendChild(line);
+			});
+		};
+
+		// Lage eines Punkts im Rahmen
+		var portPos = function(p)
+		{
+			var s = p.sym;
+			if(p.port === 'param')
+			{
+				var n = paramsOf(s.fn).length;
+				return { x: s.x + s.w * (p.index + 1) / (n + 1), y: s.y };
+			}
+			if(p.port === 'in') return { x: s.x + s.w / 2, y: s.y };
+			return { x: s.x + s.w / 2, y: s.y + s.h };   // return, out
+		};
+
+		// Was darf an was? Rueckgabe -> Pipe-Eingang (gruen), Pipe-Ausgang (blau) -> Parameter.
+		// Im Netz: Quelle pipe_in Pipe, Empfaenger pipe_out Pipe (so meldet die Pipe in
+		// pedl.js ihre Ausgaenge an). An einem Punkt duerfen beliebig viele haengen.
+		var PIPE_IN = PEDL + 'pipe_in', PIPE_OUT = PEDL + 'pipe_out';
+		var connect = function(a, b)
+		{
+			var pair = function(x, y, px, py) { return x.port === px && y.port === py; };
+			var src, pipe, dst;
+			if(pair(a, b, 'return', 'in') || pair(b, a, 'return', 'in'))
+			{
+				src = a.port === 'return' ? a : b; pipe = a.port === 'in' ? a : b;
+				if(wires.some(function(w){ return w.a.sym === src.sym && w.b.sym === pipe.sym; })) return false;
+				wires.push({ a: src, b: pipe });
+				edge(src.sym.fn, PIPE_IN, pipe.sym.obj);
+			}
+			else if(pair(a, b, 'out', 'param') || pair(b, a, 'out', 'param'))
+			{
+				pipe = a.port === 'out' ? a : b; dst = a.port === 'param' ? a : b;
+				if(wires.some(function(w){ return w.a.sym === pipe.sym && w.b.sym === dst.sym && w.b.index === dst.index; })) return false;
+				wires.push({ a: pipe, b: dst });
+				edge(paramsOf(dst.sym.fn)[dst.index], PIPE_OUT, pipe.sym.obj);
+			}
+			else return false;
+			drawLinks();
+			return true;
+		};
+		var edge = function(subject, property, object)
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			try { sw.setManuallyGraph(subject, sw.getObjecttoClazz(property), object); }
+			catch(e) { console.warn('[Editor] Kante nicht gesetzt:', host.nameOf(subject), property, e.errorText || e.message || e); }
+			console.info('[Editor]', host.nameOf(subject), property.split('#').pop(), host.nameOf(object));
+		};
+
+		// Von einem Punkt ziehen: Linie folgt dem Zeiger, losgelassen ueber einem
+		// passenden Punkt wird verbunden.
+		var startWire = function(ev, from, frame)
+		{
+			ev.preventDefault(); ev.stopPropagation();
+			var m = frame.getScreenCTM().inverse();
+			var pt = frame.createSVGPoint();
+			var a = portPos(from);
+			var line = document.createElementNS(host.SVG_NS, 'line');
+			line.setAttribute('class', 'ate-editor-wire ate-editor-wire-draft');
+			line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+			line.setAttribute('x2', a.x); line.setAttribute('y2', a.y);
+			linkLayer(frame).appendChild(line);
+			var target = ev.target;
+			try { target.setPointerCapture(ev.pointerId); } catch(e) {}
+			var onMove = function(e2)
+			{
+				pt.x = e2.clientX; pt.y = e2.clientY;
+				var p2 = pt.matrixTransform(m);
+				line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+			};
+			var onUp = function(e2)
+			{
+				target.removeEventListener('pointermove', onMove);
+				target.removeEventListener('pointerup', onUp);
+				target.removeEventListener('pointercancel', onUp);
+				line.remove();
+				var hit = document.elementFromPoint(e2.clientX, e2.clientY);
+				var dot = hit && hit.closest ? hit.closest('[data-port]') : null;
+				var g = dot && dot.closest('.ate-editor-symbol');
+				if(dot && g && g.__sym && dot !== target)
+					connect(from, { sym: g.__sym, port: dot.getAttribute('data-port'),
+						index: parseInt(dot.getAttribute('data-index') || '0', 10) });
+			};
+			target.addEventListener('pointermove', onMove);
+			target.addEventListener('pointerup', onUp);
+			target.addEventListener('pointercancel', onUp);
+		};
+		var portDot = function(cls, port, index, cx, cy, title, sym, frame)
+		{
+			var dot = document.createElementNS(host.SVG_NS, 'circle');
+			dot.setAttribute('class', cls);
+			dot.setAttribute('data-port', port);
+			dot.setAttribute('data-index', index);
+			dot.setAttribute('cx', cx); dot.setAttribute('cy', cy);
+			dot.setAttribute('r', '6');
+			var t = document.createElementNS(host.SVG_NS, 'title');
+			t.textContent = title;
+			dot.appendChild(t);
+			dot.addEventListener('pointerdown', function(ev)
+			{
+				startWire(ev, { sym: sym, port: port, index: index }, frame);
+			});
+			return dot;
 		};
 
 		var draw = function(sym)
@@ -940,16 +1063,17 @@
 			var frame = me.frameNode();
 			if(!frame) return;
 			var NS = host.SVG_NS;
-			var subject = sym.kind === 'class' ? sym.cls : sym.fn;
+			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.fn;
 			var params  = sym.kind === 'method' ? paramsOf(sym.fn) : [];
-			var W = sym.w = sym.kind === 'class' ? 140 : Math.max(140, 24 * (params.length + 1));
-			var H = sym.h = 40;
+			var W = sym.w = sym.kind === 'class' ? 140 : sym.kind === 'pipe' ? 110 : Math.max(140, 24 * (params.length + 1));
+			var H = sym.h = sym.kind === 'pipe' ? 34 : 40;
 
 			var g = document.createElementNS(NS, 'g');
 			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + sym.kind);
 			g.setAttribute('data-class', host.nameOf(subject));
 			var move = function(){ g.setAttribute('transform', 'translate(' + sym.x + ',' + sym.y + ')'); };
 			move();
+			g.__sym = sym;
 
 			var box = document.createElementNS(NS, 'rect');
 			box.setAttribute('class', 'ate-editor-symbol-box');
@@ -959,13 +1083,16 @@
 			text.setAttribute('class', 'ate-editor-symbol-label');
 			text.setAttribute('x', W / 2); text.setAttribute('y', H / 2);
 			text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
-			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop() : host.labelOf(subject);
+			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop()
+				: sym.kind === 'pipe' ? 'pipe · ' + host.nameOf(subject).split('#').pop() : host.labelOf(subject);
 			g.appendChild(text);
 
 			var describe = commentOf(subject) || host.nameOf(subject);
 			if(sym.kind === 'method')
 				describe = (params.length ? 'parameters: ' + params.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ')
 					: 'no parameters') + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
+			if(sym.kind === 'pipe')
+				describe = 'distributor: green in (returns), blue out (parameters)';
 			var tip = document.createElementNS(NS, 'title');
 			tip.textContent = host.labelOf(subject) + ' — ' + describe;
 			g.appendChild(tip);
@@ -992,28 +1119,21 @@
 				plus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
 				g.appendChild(plus);
 			}
+			else if(sym.kind === 'pipe')
+			{
+				// Verteiler: gruen oben rein, blau unten raus (rot fuer Fehler kommt spaeter)
+				g.appendChild(portDot('ate-editor-pipe-in', 'in', 0, W / 2, 0, 'in', sym, frame));
+				g.appendChild(portDot('ate-editor-pipe-out', 'out', 0, W / 2, H, 'out', sym, frame));
+			}
 			else
 			{
-				// oben ein Punkt je Parameter, unten ein Punkt fuer die Rueckgabe
+				// oben ein Punkt je Parameter, unten ein Punkt fuer die Rueckgabe — zum Verbinden ziehen
 				params.forEach(function(p, i)
 				{
-					var dot = document.createElementNS(NS, 'circle');
-					dot.setAttribute('class', 'ate-editor-param');
-					dot.setAttribute('cx', W * (i + 1) / (params.length + 1)); dot.setAttribute('cy', '0');
-					dot.setAttribute('r', '5');
-					var t = document.createElementNS(NS, 'title');
-					t.textContent = host.labelOf(p);
-					dot.appendChild(t);
-					g.appendChild(dot);
+					g.appendChild(portDot('ate-editor-param', 'param', i,
+						W * (i + 1) / (params.length + 1), 0, host.labelOf(p), sym, frame));
 				});
-				var ret = document.createElementNS(NS, 'circle');
-				ret.setAttribute('class', 'ate-editor-return');
-				ret.setAttribute('cx', W / 2); ret.setAttribute('cy', H);
-				ret.setAttribute('r', '5');
-				var rt = document.createElementNS(NS, 'title');
-				rt.textContent = 'return';
-				ret.appendChild(rt);
-				g.appendChild(ret);
+				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'return', sym, frame));
 			}
 
 			// Hover: Name und Beschreibung (sichtbar ueber CSS :hover)
@@ -1067,6 +1187,7 @@
 			frame.appendChild(g);
 		};
 		me.editorSymbols = function(){ return symbols; };
+		me.editorWires = function(){ return wires; };
 
 		me.onActivate = function(type, message)
 		{

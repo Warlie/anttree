@@ -193,3 +193,12 @@ svg.ate-editor-symbol-add { cursor: pointer; }
 	stroke: #8a9230;
 	stroke-width: 2px;
 }
+
+/* Editor: Pipe (Verteiler) und Verdrahtung */
+.ate-editor-pipe .ate-editor-symbol-box { fill: #f4f7ee; stroke: #5c602f; stroke-dasharray: 5 3; }
+.ate-editor-pipe .ate-editor-symbol-label { fill: #5c602f; }
+.ate-editor-pipe-in  { fill: #3fa34d; stroke: #ffffff; stroke-width: 2px; cursor: crosshair; }
+.ate-editor-pipe-out { fill: #2f6fd0; stroke: #ffffff; stroke-width: 2px; cursor: crosshair; }
+.ate-editor-param, .ate-editor-return { cursor: crosshair; }
+.ate-editor-wire { stroke: #264e87; stroke-width: 2px; }
+.ate-editor-wire-draft { stroke-dasharray: 3 3; pointer-events: none; }
