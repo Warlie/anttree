@@ -267,12 +267,21 @@
 
 		// Neues Exemplar einer Klasse, benannt im Namensraum von `near`
 		// (<ns>#<klasse>_<n>), damit Plaetze und Rahmen es auseinanderhalten.
-		newInstance: function(classURI, near)
+		newInstance: function(classURI, near, nameBase, exactURI)
 		{
 			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var ABOUT = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#about';
+			if(exactURI)
+			{
+				// fester Name (Wiederherstellen): vorhandenes Exemplar wiederverwenden
+				try { return sw.getObjByRepresentationObj(exactURI); } catch(e) {}
+				var fixed = sw.getObjecttoClazz(classURI);
+				sw.getObjecttoClazz(ABOUT).about(fixed, exactURI);
+				return fixed;
+			}
 			var obj = sw.getObjecttoClazz(classURI);
 			var base = String(near && near.getName ? near.getName() : classURI).split('#')[0] + '#'
-				+ classURI.split('#').pop().toLowerCase() + '_';
+				+ (nameBase || classURI.split('#').pop().toLowerCase()) + '_';
 			for(var n = 1; n < 10000; n++)
 			{
 				var uri = base + n, taken = true;
@@ -919,23 +928,46 @@
 			{
 				// Pipe: eigener Typ — ein echtes Exemplar (Verteiler), gruen rein, blau raus
 				var k = symbols.filter(function(x){ return x.kind === 'pipe'; }).length;
-				var p = { kind: 'pipe', obj: host.newInstance(PIPE, me), x: 420 + k * 140, y: 90 };
+				var p = { kind: 'pipe', obj: host.newInstance(PIPE, me, 'pipe'), x: 420 + k * 140, y: 90 };
 				symbols.push(p);
 				draw(p);
+				saveModel();
 				return;
 			}
 			var n = symbols.filter(function(x){ return x.kind === 'class'; }).length;
 			var sym = { kind: 'class', cls: c, x: 60, y: 90 + n * 160 };
 			symbols.push(sym);
 			draw(sym);
+			saveModel();
 		};
-		var placeMethod = function(parent, fn)
+		// Ein Methodenkasten ist ein EXEMPLAR im Namensraum des Themas (garden#make_1), die
+		// Parameter haengen als eigene Knoten daran (garden#make_1.path) — STW: so gibt es
+		// je Verbindung genau einen Knoten. Vorbild: taxonomic_theme.owl (sparql_request).
+		var instantiate = function(fn, instURI)
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var local = host.nameOf(fn).split('#').pop().split('.').pop();
+			var inst = host.newInstance(host.nameOf(fn), me, local, instURI);
+			var pinst = paramsOf(fn).map(function(p)
+			{
+				var uri = host.nameOf(inst) + '.' + host.nameOf(p).split('#').pop().split('.').pop();
+				var pi = host.newInstance(host.nameOf(p), me, null, uri);
+				try { if(bagOf(inst).indexOf(pi) < 0) sw.addBag(inst, pi); } catch(e) {}
+				return pi;
+			});
+			return { inst: inst, pinst: pinst };
+		};
+		var placeMethod = function(parent, fn, instURI, at)
 		{
 			var k = symbols.filter(function(x){ return x.parent === parent; }).length;
-			var sym = { kind: 'method', fn: fn, parent: parent, x: parent.x + k * 170, y: parent.y + 90 };
+			var made = instantiate(fn, instURI);
+			var sym = { kind: 'method', fn: fn, parent: parent, inst: made.inst, pinst: made.pinst,
+				x: at ? at.x : parent.x + k * 170, y: at ? at.y : parent.y + 90 };
 			symbols.push(sym);
 			draw(sym);
 			drawLinks();
+			saveModel();
+			return sym;
 		};
 
 		var linkLayer = function(frame)
@@ -1017,18 +1049,19 @@
 			{
 				src = a.port === 'return' ? a : b; pipe = a.port === 'in' ? a : b;
 				if(wires.some(function(w){ return w.a.sym === src.sym && w.b.sym === pipe.sym; })) return false;
-				wires.push({ a: src, b: pipe });
-				edge(src.sym.fn, PIPE_IN, pipe.sym.obj);
+				wires.push({ a: src, b: pipe, event: 'onFinish' });
+				edge(src.sym.inst, PIPE_IN, pipe.sym.obj);
 			}
 			else if(pair(a, b, 'out', 'param') || pair(b, a, 'out', 'param'))
 			{
 				pipe = a.port === 'out' ? a : b; dst = a.port === 'param' ? a : b;
 				if(wires.some(function(w){ return w.a.sym === pipe.sym && w.b.sym === dst.sym && w.b.index === dst.index; })) return false;
 				wires.push({ a: pipe, b: dst });
-				edge(paramsOf(dst.sym.fn)[dst.index], PIPE_OUT, pipe.sym.obj);
+				edge(dst.sym.pinst[dst.index], PIPE_OUT, pipe.sym.obj);
 			}
 			else return false;
 			drawLinks();
+			saveModel();
 			return true;
 		};
 		var edge = function(subject, property, object)
@@ -1108,19 +1141,21 @@
 			if(!frame) return;
 			var NS = host.SVG_NS;
 			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.fn;
+			var keyObj  = sym.kind === 'method' ? sym.inst : subject;   // Schluessel fuer Layout
 			var params  = sym.kind === 'method' ? paramsOf(sym.fn) : [];
 			var W = sym.w = sym.kind === 'class' ? 140 : sym.kind === 'pipe' ? 110 : Math.max(140, 24 * (params.length + 1));
 			var H = sym.h = sym.kind === 'pipe' ? 34 : 40;
 
 			var g = document.createElementNS(NS, 'g');
 			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + sym.kind);
-			g.setAttribute('data-class', host.nameOf(subject));
+			g.setAttribute('data-class', host.nameOf(keyObj));
+			if(sym.kind === 'method') g.setAttribute('data-fn', host.nameOf(sym.fn));
 			// Lage nur im CSS (Layout), nicht am Element — das Dokument kennt keine Positionen
-			if(sym.kind !== 'pipe' && layout[host.nameOf(subject)])
+			if(layout[host.nameOf(keyObj)])
 			{
-				sym.x = layout[host.nameOf(subject)].x; sym.y = layout[host.nameOf(subject)].y;
+				sym.x = layout[host.nameOf(keyObj)].x; sym.y = layout[host.nameOf(keyObj)].y;
 			}
-			var move = function(){ setLayout(sym, subject); };
+			var move = function(){ setLayout(sym, keyObj); };
 			sym.__g = g;
 			move();
 			g.__sym = sym;
@@ -1280,12 +1315,6 @@
 		};
 		var setLayout = function(sym, subject)
 		{
-			if(sym.kind === 'pipe')
-			{
-				// Pipes haben (noch) keinen Platz im Layout: Lage am Element
-				var gp = sym.__g; if(gp) gp.setAttribute('transform', 'translate(' + sym.x + ',' + sym.y + ')');
-				return;
-			}
 			layout[host.nameOf(subject)] = { x: sym.x, y: sym.y };
 			var st = styleNode(); if(st) st.textContent = layoutCSS();
 		};
@@ -1324,10 +1353,71 @@
 			return stored;
 		};
 		// Symbole aus dem Layout wiederherstellen: erst Klassen, dann Methoden an ihrer Klasse
+		// Was im Editor steht (Klassen, Exemplare, Pipes, Leitungen) — Bedeutung, nicht
+		// Aussehen. Bis der Modus trace ins Dokument schreibt, in localStorage gehalten.
+		var MODEL = function(){ return 'anttree.model.' + me.getName(); };
+		var keyOf = function(sym){ return host.nameOf(sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.inst); };
+		var restoring = false;
+		var saveModel = function()
+		{
+			if(restoring) return;
+			var model = {
+				classes: symbols.filter(function(x){ return x.kind === 'class'; }).map(keyOf),
+				pipes:   symbols.filter(function(x){ return x.kind === 'pipe'; }).map(keyOf),
+				methods: symbols.filter(function(x){ return x.kind === 'method'; }).map(function(x)
+					{ return { inst: keyOf(x), fn: host.nameOf(x.fn), cls: keyOf(x.parent) }; }),
+				wires:   wires.map(function(w)
+					{ return { a: { key: keyOf(w.a.sym), port: w.a.port, index: w.a.index },
+					           b: { key: keyOf(w.b.sym), port: w.b.port, index: w.b.index } }; })
+			};
+			try { window.localStorage.setItem(MODEL(), JSON.stringify(model)); } catch(e) {}
+		};
+		var restoreModel = function()
+		{
+			var model = null;
+			try { model = JSON.parse(window.localStorage.getItem(MODEL()) || 'null'); } catch(e) {}
+			if(!model) return;
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var get = function(uri){ try { return sw.getObjByRepresentationObj(uri); } catch(e) { return null; } };
+			var bykey = {};
+			symbols.forEach(function(x){ bykey[keyOf(x)] = x; });
+			restoring = true;
+			(model.classes || []).forEach(function(uri)
+			{
+				if(bykey[uri]) return;
+				var c = get(uri);
+				if(!c) { console.warn('[Editor] Klasse nicht im Netz:', uri); return; }
+				var sym = { kind: 'class', cls: c, x: 60, y: 90 };
+				symbols.push(sym); draw(sym); bykey[uri] = sym;
+			});
+			(model.pipes || []).forEach(function(uri)
+			{
+				if(bykey[uri]) return;
+				var sym = { kind: 'pipe', obj: host.newInstance(PIPE, me, null, uri), x: 420, y: 90 };
+				symbols.push(sym); draw(sym); bykey[uri] = sym;
+			});
+			(model.methods || []).forEach(function(m)
+			{
+				if(bykey[m.inst]) return;
+				var fn = get(m.fn), parent = bykey[m.cls];
+				if(!fn || !parent) { console.warn('[Editor] Methode nicht wiederherstellbar:', m.inst); return; }
+				bykey[m.inst] = placeMethod(parent, fn, m.inst);
+			});
+			(model.wires || []).forEach(function(w)
+			{
+				var a = bykey[w.a.key], b = bykey[w.b.key];
+				if(!a || !b) return;
+				connect({ sym: a, port: w.a.port, index: w.a.index }, { sym: b, port: w.b.port, index: w.b.index });
+			});
+			restoring = false;
+			saveModel();
+			drawLinks();
+		};
 		var restore = function()
 		{
+			restoreModel();
 			var sw = de.auster_gmbh.semanticelement.semantic_web;
-			var known = symbols.map(function(x){ return host.nameOf(x.cls || x.fn || x.obj); });
+			var known = symbols.map(keyOf);
 			var objs = [];
 			Object.keys(layout).forEach(function(uri)
 			{
@@ -1335,12 +1425,13 @@
 				try { objs.push(sw.getObjByRepresentationObj(uri)); }
 				catch(e) { console.warn('[Editor] im Layout, aber nicht im Netz:', uri); }
 			});
-			objs.filter(function(o){ return !isFunction(o); }).forEach(function(c)
+			objs.filter(function(o){ return !isFunction(o) && !(o.isSubObjectOf && o.isSubObjectOf(PIPE))
+				&& !(o.isSubObjectOf && o.isSubObjectOf(PEDL + 'object_parameter')); }).forEach(function(c)
 			{
 				var sym = { kind: 'class', cls: c, x: layout[host.nameOf(c)].x, y: layout[host.nameOf(c)].y };
 				symbols.push(sym); draw(sym);
 			});
-			objs.filter(isFunction).forEach(function(fn)
+			objs.filter(isFunction).filter(function(){ return false; }).forEach(function(fn)
 			{
 				var owner = null;
 				try { if(fn.container_many() > 0) owner = fn.getContainerOwner(0); } catch(e) {}
@@ -1352,6 +1443,62 @@
 			drawLinks();
 		};
 		me.editorLayoutCSS = layoutCSS;
+
+		// Der Block fuer das Thema, in der Form von taxonomic_theme.owl: Pipes bei den
+		// Definitionen, darunter willBeRealizedBy mit Klasse > Exemplar > Parameterknoten;
+		// pipe_in (mit pedl:event) am Exemplar, pipe_out am Parameterknoten (STW).
+		var realizedXML = function()
+		{
+			var prefixes = {}, n = 0;
+			prefixes['http://www.w3.org/2006/05/pedl-lib'] = 'pedl';
+			prefixes['http://www.auster-gmbh.de/2010/08/anttree-lib'] = 'ate';
+			prefixes['http://www.w3.org/1999/02/22-rdf-syntax-ns'] = 'rdf';
+			var tag = function(uri)
+			{
+				var i = uri.lastIndexOf('#'), ns = uri.slice(0, i), local = uri.slice(i + 1);
+				if(!prefixes[ns]) prefixes[ns] = 'ns' + (++n);
+				return prefixes[ns] + ':' + local;
+			};
+			var esc = function(v){ return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
+			var lines = [];
+			symbols.filter(function(x){ return x.kind === 'pipe'; }).forEach(function(p)
+			{
+				lines.push('<pedl:pipe rdf:about="' + esc(keyOf(p)) + '"/>');
+			});
+			lines.push('<ate:willBeRealizedBy>');
+			symbols.filter(function(x){ return x.kind === 'class'; }).forEach(function(c)
+			{
+				var ms = symbols.filter(function(x){ return x.kind === 'method' && x.parent === c; });
+				if(!ms.length) return;
+				var ct = tag(keyOf(c));
+				lines.push('  <' + ct + '>');
+				ms.forEach(function(m)
+				{
+					var mt = tag(host.nameOf(m.fn));
+					lines.push('    <' + mt + ' rdf:about="' + esc(keyOf(m)) + '">');
+					paramsOf(m.fn).forEach(function(p, i)
+					{
+						var pt = tag(host.nameOf(p));
+						var outs = wires.filter(function(w){ return w.b.sym === m && w.b.port === 'param' && w.b.index === i; });
+						var about = ' rdf:about="' + esc(host.nameOf(m.pinst[i])) + '"';
+						if(!outs.length) { lines.push('      <' + pt + about + '/>'); return; }
+						lines.push('      <' + pt + about + '>');
+						outs.forEach(function(w){ lines.push('        <pedl:pipe_out rdf:resource="' + esc(keyOf(w.a.sym)) + '"/>'); });
+						lines.push('      </' + pt + '>');
+					});
+					wires.filter(function(w){ return w.a.sym === m && w.a.port === 'return'; }).forEach(function(w)
+					{
+						lines.push('      <pedl:pipe_in pedl:event="' + esc(w.event || 'onFinish') + '" rdf:resource="' + esc(keyOf(w.b.sym)) + '"/>');
+					});
+					lines.push('    </' + mt + '>');
+				});
+				lines.push('  </' + ct + '>');
+			});
+			lines.push('</ate:willBeRealizedBy>');
+			var decl = Object.keys(prefixes).map(function(ns){ return '  xmlns:' + prefixes[ns] + '="' + esc(ns) + '"'; }).join('\n');
+			return '<!-- willBeRealizedBy aus ' + me.getName() + ' — Namensraeume:\n' + decl + '\n-->\n' + lines.join('\n') + '\n';
+		};
+		me.editorRealizedXML = realizedXML;
 
 		// Layout ausgeben: Text zum Kopieren und Download als Datei
 		var exportLayout = function(frame)
@@ -1371,6 +1518,23 @@
 			a.setAttribute('href', 'data:text/css;charset=utf-8,' + encodeURIComponent(css));
 			a.textContent = 'Download editor_layout.css';
 			box.appendChild(a);
+
+			var h = document.createElementNS(XHTML, 'div');
+			h.setAttribute('class', 'ate-construct-menu-group');
+			h.textContent = 'willBeRealizedBy (RDF/XML)';
+			box.appendChild(h);
+			var xml = realizedXML();
+			var tx = document.createElementNS(XHTML, 'textarea');
+			tx.setAttribute('class', 'ate-editor-layout-text');
+			tx.setAttribute('readonly', 'readonly');
+			tx.value = xml;
+			box.appendChild(tx);
+			var a2 = document.createElementNS(XHTML, 'a');
+			a2.setAttribute('class', 'ate-editor-layout-download');
+			a2.setAttribute('download', 'will_be_realized_by.xml');
+			a2.setAttribute('href', 'data:application/xml;charset=utf-8,' + encodeURIComponent(xml));
+			a2.textContent = 'Download will_be_realized_by.xml';
+			box.appendChild(a2);
 			return close;
 		};
 
