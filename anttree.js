@@ -381,6 +381,86 @@
 		};
 	});
 
+	/*
+	*	Selbstauskunft der Elemente (2026-11-29, STW)
+	*
+	*	ate:i_am               was ein Element ist — ein Knoten im Baum visualisation_element
+	*	ate:i_take             welche Arten es in sich aufnimmt (Oberbegriff nimmt alles darunter);
+	*	                       wer nichts aufnimmt, bekommt kein Plus
+	*	ate:elements_purpose   wozu es da ist, als Text
+	*
+	*	Der Baum (rdfs:subClassOf):
+	*	ate:visualisation_element
+	*	├─ ate:ve_container    haelt andere Elemente        (ate:App)
+	*	└─ ate:ve_builder      baut, was an seine Stelle tritt (ate:Construct)
+	*
+	*	Vorerst im Code (STW: erst komplett ueber Code, dann in Elemente auslagern);
+	*	die Namen bleiben, wenn die Aussagen spaeter ins Dokument wandern.
+	*/
+	(function()
+	{
+		var sw  = de.auster_gmbh.semanticelement.semantic_web;
+		var ATE = 'http://www.auster-gmbh.de/2010/08/anttree-lib#';
+		var RDF_PROPERTY = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property';
+		var OWL_CLASS    = 'http://www.w3.org/2002/07/owl#Class';
+
+		sw.createFullBagEntry(1, OWL_CLASS, ATE + 'visualisation_element', 'ate:visualisation_element',
+			'root of the kinds of visual elements', OWL_CLASS);
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_container', 'ate:ve_container',
+			'holds and arranges other elements', ATE + 'visualisation_element');
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_builder', 'ate:ve_builder',
+			'builds what takes its place', ATE + 'visualisation_element');
+
+		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_am', 'ate:i_am',
+			'what an element is: a node of ate:visualisation_element', RDF_PROPERTY);
+		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_take', 'ate:i_take',
+			'which kinds an element takes in; a broader kind takes all below it', RDF_PROPERTY);
+		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'elements_purpose', 'ate:elements_purpose',
+			'what an element is for, as text', RDF_PROPERTY);
+
+		var say = function(subject, property, object)
+		{
+			try {
+				sw.setManuallyGraph(sw.getObjByRepresentationObj(ATE + subject),
+					sw.getObjecttoClazz(ATE + property), sw.getObjByRepresentationObj(ATE + object));
+			} catch(e) { console.warn('[i_am] ' + subject + ' ' + property + ' ' + object + ':', e.errorText || e.message || e); }
+		};
+		var tell = function(subject, text)
+		{
+			try {
+				sw.setGraphLiteralObj(sw.getObjByRepresentationObj(ATE + subject), ATE + 'elements_purpose', text);
+			} catch(e) { console.warn('[elements_purpose] ' + subject + ':', e.errorText || e.message || e); }
+		};
+
+		say('App', 'i_am', 've_container');
+		say('App', 'i_take', 'visualisation_element');
+		tell('App', 'holds and arranges other elements');
+
+		say('Construct', 'i_am', 've_builder');
+		tell('Construct', 'offers what can be placed here and takes the place of the chosen element');
+	})();
+
+	// Nachschlagen: eigene Aussage, sonst die der Klasse (ueber superObj).
+	de.auster_gmbh.library.appHost.statements = function(el, property)
+	{
+		var URI = 'http://www.auster-gmbh.de/2010/08/anttree-lib#' + property;
+		for(var x = el, guard = 0; x && guard < 20; x = x.superObj, guard++)
+		{
+			var edges = x.output && x.output[URI];
+			if(edges && edges.length)
+				return edges.map(function(e){ return e.successor; }).filter(function(s){ return !!s; });
+		}
+		return [];
+	};
+	// Passt die Art `kind` unter `take`? (gleich oder darunter im Baum)
+	de.auster_gmbh.library.appHost.fits = function(kind, take)
+	{
+		if(!kind || !take) return false;
+		if(kind === take) return true;
+		var name = take.getName ? take.getName() : String(take);
+		return typeof kind.isSubClassOf === 'function' && kind.isSubClassOf(name);
+	};
+
  	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#Toy',
