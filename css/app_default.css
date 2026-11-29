@@ -32,6 +32,7 @@ svg.ate-construct-plus .ate-construct-plus-disc,
 svg.ate-element-config .ate-construct-plus-disc,
 svg.ate-element-remove .ate-construct-plus-disc,
 svg.ate-editor-add .ate-construct-plus-disc,
+svg.ate-editor-symbol-remove .ate-construct-plus-disc,
 svg.ate-editor-export .ate-construct-plus-disc,
 svg.ate-editor-symbol-add .ate-construct-plus-disc {
 	fill: #ffffff;
@@ -44,6 +45,7 @@ svg.ate-construct-plus .ate-construct-plus-sign,
 svg.ate-element-config .ate-construct-plus-sign,
 svg.ate-element-remove .ate-construct-plus-sign,
 svg.ate-editor-add .ate-construct-plus-sign,
+svg.ate-editor-symbol-remove .ate-construct-plus-sign,
 svg.ate-editor-export .ate-construct-plus-sign,
 svg.ate-editor-symbol-add .ate-construct-plus-sign {
 	fill: none;
@@ -215,3 +217,7 @@ svg.ate-construct-choosing > svg.ate-editor-export { visibility: hidden; }
 	white-space: pre;
 }
 .ate-editor-layout-download { display: inline-block; margin-top: 6px; color: #264e87; }
+svg.ate-editor-symbol-remove { cursor: pointer; }
+.ate-editor-wire-hit { stroke: transparent; stroke-width: 12px; pointer-events: stroke; cursor: pointer; }
+.ate-editor-wire-hit:hover { stroke: rgba(38, 78, 135, 0.15); }
+.ate-editor-wire-event { font: 11px sans-serif; fill: #3fa34d; pointer-events: none; }

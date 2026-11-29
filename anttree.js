@@ -1010,6 +1010,22 @@
 				line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
 				line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
 				wl.appendChild(line);
+				// breite, unsichtbare Trefferlinie: Klick oeffnet Event/Entfernen
+				var hit = document.createElementNS(host.SVG_NS, 'line');
+				hit.setAttribute('class', 'ate-editor-wire-hit');
+				hit.setAttribute('x1', a.x); hit.setAttribute('y1', a.y);
+				hit.setAttribute('x2', b.x); hit.setAttribute('y2', b.y);
+				hit.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+				hit.addEventListener('click', function(ev){ ev.stopPropagation(); wireMenu(w, frame); });
+				wl.appendChild(hit);
+				if(w.a.port === 'return')
+				{
+					var t = document.createElementNS(host.SVG_NS, 'text');
+					t.setAttribute('class', 'ate-editor-wire-event');
+					t.setAttribute('x', (a.x + b.x) / 2 + 6); t.setAttribute('y', (a.y + b.y) / 2 - 4);
+					t.textContent = w.event || 'onFinish';
+					wl.appendChild(t);
+				}
 			});
 		};
 		var wireLayer = function(frame)
@@ -1049,8 +1065,10 @@
 			{
 				src = a.port === 'return' ? a : b; pipe = a.port === 'in' ? a : b;
 				if(wires.some(function(w){ return w.a.sym === src.sym && w.b.sym === pipe.sym; })) return false;
-				wires.push({ a: src, b: pipe, event: 'onFinish' });
-				edge(src.sym.inst, PIPE_IN, pipe.sym.obj);
+				var w = { a: src, b: pipe, event: 'onFinish' };
+				wires.push(w);
+				w.graph = edge(src.sym.inst, PIPE_IN, pipe.sym.obj);
+				if(w.graph) try { de.auster_gmbh.semanticelement.semantic_web.setGraphLiteralObj(w.graph, EVENT, w.event); } catch(e) {}
 			}
 			else if(pair(a, b, 'out', 'param') || pair(b, a, 'out', 'param'))
 			{
@@ -1066,10 +1084,65 @@
 		};
 		var edge = function(subject, property, object)
 		{
-			var sw = de.auster_gmbh.semanticelement.semantic_web;
-			try { sw.setManuallyGraph(subject, sw.getObjecttoClazz(property), object); }
+			var sw = de.auster_gmbh.semanticelement.semantic_web, graph = null;
+			try { graph = sw.setManuallyGraph(subject, sw.getObjecttoClazz(property), object); }
 			catch(e) { console.warn('[Editor] Kante nicht gesetzt:', host.nameOf(subject), property, e.errorText || e.message || e); }
 			console.info('[Editor]', host.nameOf(subject), property.split('#').pop(), host.nameOf(object));
+			return graph;
+		};
+		// Kante wieder loesen — an beiden Enden (output des Traegers, input des Ziels)
+		var cutEdge = function(subject, property, object)
+		{
+			var keep = function(list){ return (list || []).filter(function(e){ return e.successor !== object && e.antecessor !== subject; }); };
+			if(subject && subject.output && subject.output[property]) subject.output[property] = keep(subject.output[property]);
+			if(object && object.input && object.input[property]) object.input[property] = keep(object.input[property]);
+			console.info('[Editor] geloest:', host.nameOf(subject), property.split('#').pop(), host.nameOf(object));
+		};
+		var EVENT = PEDL + 'event';
+		var EVENTS = ['onFinish', 'onChange', 'onLoaded', 'onChange,onLoaded'];
+		var setEvent = function(w, ev)
+		{
+			w.event = ev;
+			// wie im Dokument: pedl:event am pipe_in-Knoten
+			if(w.graph) try { de.auster_gmbh.semanticelement.semantic_web.setGraphLiteralObj(w.graph, EVENT, ev); } catch(e) {}
+			drawLinks();
+			saveModel();
+		};
+		var removeWire = function(w)
+		{
+			if(w.a.port === 'return') cutEdge(w.a.sym.inst, PIPE_IN, w.b.sym.obj);
+			else cutEdge(w.b.sym.pinst[w.b.index], PIPE_OUT, w.a.sym.obj);
+			var i = wires.indexOf(w); if(i >= 0) wires.splice(i, 1);
+			drawLinks();
+			saveModel();
+		};
+		var wireMenu = function(w, frame)
+		{
+			var groups = [];
+			if(w.a.port === 'return')
+				groups.push({ title: 'Event (pedl:event)', items: EVENTS.map(function(ev)
+				{
+					return { key: ev, label: ev, purpose: ev === (w.event || 'onFinish') ? 'current' : '',
+						pick: function(){ setEvent(w, ev); } };
+				}) });
+			groups.push({ title: 'Connection', items: [{ key: 'remove', label: 'Remove connection',
+				purpose: keyOf(w.a.sym).split('#').pop() + ' → ' + keyOf(w.b.sym).split('#').pop(),
+				pick: function(){ removeWire(w); } }] });
+			host.menu(frame, 'Connection', groups, '');
+		};
+		// Kasten entfernen: Leitungen daran kappen; eine Klasse nimmt ihre Methoden mit
+		var removeSymbol = function(sym)
+		{
+			if(sym.kind === 'class')
+				symbols.filter(function(x){ return x.parent === sym; }).forEach(removeSymbol);
+			wires.filter(function(w){ return w.a.sym === sym || w.b.sym === sym; }).forEach(removeWire);
+			if(sym.__g && sym.__g.parentNode) sym.__g.parentNode.removeChild(sym.__g);
+			var i = symbols.indexOf(sym); if(i >= 0) symbols.splice(i, 1);
+			delete layout[keyOf(sym)];
+			var st = styleNode(); if(st) st.textContent = layoutCSS();
+			saveLayout();
+			drawLinks();
+			saveModel();
 		};
 
 		// Zeiger -> Koordinaten des Editors. Nicht ueber getScreenCTM: beim verschachtelten
@@ -1226,6 +1299,13 @@
 				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'return', sym, frame));
 			}
 
+			// Minus unten links: Kasten entfernen
+			var minus = host.button('ate-editor-symbol-remove', '-', function(){ removeSymbol(sym); });
+			minus.setAttribute('x', -10); minus.setAttribute('y', H - 10);
+			minus.setAttribute('width', '20'); minus.setAttribute('height', '20');
+			minus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+			g.appendChild(minus);
+
 			// Hover: Name und Beschreibung (sichtbar ueber CSS :hover)
 			var info = document.createElementNS(NS, 'foreignObject');
 			info.setAttribute('class', 'ate-editor-symbol-info');
@@ -1368,7 +1448,7 @@
 					{ return { inst: keyOf(x), fn: host.nameOf(x.fn), cls: keyOf(x.parent) }; }),
 				wires:   wires.map(function(w)
 					{ return { a: { key: keyOf(w.a.sym), port: w.a.port, index: w.a.index },
-					           b: { key: keyOf(w.b.sym), port: w.b.port, index: w.b.index } }; })
+					           b: { key: keyOf(w.b.sym), port: w.b.port, index: w.b.index }, event: w.event }; })
 			};
 			try { window.localStorage.setItem(MODEL(), JSON.stringify(model)); } catch(e) {}
 		};
@@ -1408,6 +1488,11 @@
 				var a = bykey[w.a.key], b = bykey[w.b.key];
 				if(!a || !b) return;
 				connect({ sym: a, port: w.a.port, index: w.a.index }, { sym: b, port: w.b.port, index: w.b.index });
+				if(w.event && w.a.port === 'return')
+				{
+					var made = wires.filter(function(x){ return x.a.sym === a && x.b.sym === b; })[0];
+					if(made) setEvent(made, w.event);
+				}
 			});
 			restoring = false;
 			saveModel();
