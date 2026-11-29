@@ -28,21 +28,24 @@ svg.ate-app .ate-app-frame {
 svg.ate-construct-plus {
 	pointer-events: none;
 }
-svg.ate-construct-plus .ate-construct-plus-disc {
+svg.ate-construct-plus .ate-construct-plus-disc,
+svg.ate-element-config .ate-construct-plus-disc {
 	fill: #ffffff;
 	stroke: #b9c14f;
 	stroke-width: 1.5;
 	pointer-events: all;
 	cursor: pointer;
 }
-svg.ate-construct-plus .ate-construct-plus-sign {
+svg.ate-construct-plus .ate-construct-plus-sign,
+svg.ate-element-config .ate-construct-plus-sign {
 	fill: none;
 	stroke: #8a9230;
 	stroke-width: 3;
 	stroke-linecap: round;
 	pointer-events: none;
 }
-svg.ate-construct-plus:hover .ate-construct-plus-disc {
+svg.ate-construct-plus:hover .ate-construct-plus-disc,
+svg.ate-element-config:hover .ate-construct-plus-disc {
 	fill: #f4f7ee;
 }
 
@@ -128,3 +131,9 @@ svg.ate-element .ate-element-label {
 	font: 14px sans-serif;
 	fill: #5c602f;
 }
+svg.ate-element .ate-element-wiring {
+	font: 12px sans-serif;
+	fill: #8a9230;
+}
+svg.ate-element-config { cursor: pointer; }
+svg.ate-construct-choosing > svg.ate-element-config { visibility: hidden; }

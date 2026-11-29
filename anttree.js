@@ -218,6 +218,144 @@
 			return obj;
 		},
 
+		LABEL: 'http://www.w3.org/2000/01/rdf-schema#label',
+		nameOf: function(x) { return x && x.getName ? x.getName() : String(x); },
+		labelOf: function(x)
+		{
+			var h = de.auster_gmbh.library.appHost;
+			var e = x && x.output && x.output[h.LABEL];
+			var t = (e && e.length && e[0].successor) ? String(e[0].successor.toString()).trim() : '';
+			return (t || h.nameOf(x).split('#').pop()).replace(/^ate:/, '');
+		},
+
+		// Auswahlliste ueber einer Flaeche (2026-11-29, aus Construct herausgezogen).
+		// groups: [{title, items:[{key, label, purpose, pick()}]}]. Waehrend sie offen ist,
+		// traegt die Flaeche ate-construct-choosing (das CSS blendet das Plus aus).
+		menu: function(frame, title, groups, emptyText)
+		{
+			var XHTML = 'http://www.w3.org/1999/xhtml';
+			var old = frame.querySelector(':scope > foreignObject.ate-construct-menu');
+			if(old) old.remove();
+			var fo = document.createElementNS(this.SVG_NS, 'foreignObject');
+			fo.setAttribute('class', 'ate-construct-menu');
+			fo.setAttribute('x', '0'); fo.setAttribute('y', '0');
+			fo.setAttribute('width', '100%'); fo.setAttribute('height', '100%');
+			var close = function()
+			{
+				fo.remove();
+				frame.classList.remove('ate-construct-choosing');
+			};
+			var el = function(tag, cls, text)
+			{
+				var n = document.createElementNS(XHTML, tag);
+				if(cls) n.setAttribute('class', cls);
+				if(text !== undefined) n.textContent = text;
+				return n;
+			};
+			var box = el('div', 'ate-construct-menu-box');
+			var head = el('div', 'ate-construct-menu-head', title);
+			var shut = el('button', 'ate-construct-menu-close', '×');
+			shut.setAttribute('type', 'button');
+			shut.addEventListener('click', function(ev){ ev.stopPropagation(); close(); });
+			head.appendChild(shut);
+			box.appendChild(head);
+			if(!groups.length) box.appendChild(el('p', 'ate-construct-menu-empty', emptyText || ''));
+			groups.forEach(function(g)
+			{
+				box.appendChild(el('div', 'ate-construct-menu-group', g.title));
+				if(!g.items.length) box.appendChild(el('p', 'ate-construct-menu-empty', g.empty || 'nothing fits'));
+				g.items.forEach(function(it)
+				{
+					var item = el('button', 'ate-construct-menu-item');
+					item.setAttribute('type', 'button');
+					item.setAttribute('data-class', it.key);
+					item.appendChild(el('span', 'ate-construct-menu-name', it.label));
+					if(it.purpose) item.appendChild(el('span', 'ate-construct-menu-purpose', it.purpose));
+					item.addEventListener('click', function(ev){ ev.stopPropagation(); close(); it.pick(); });
+					box.appendChild(item);
+				});
+			});
+			fo.appendChild(box);
+			frame.appendChild(fo);
+			frame.classList.add('ate-construct-choosing');
+			return close;
+		},
+
+		// Konfiguration eines Blatts (2026-11-29). Die Klasse sagt per ate:i_need, welchen
+		// Datentyp sie braucht, per ate:i_give, welchen sie liefert. Quellen sind Elemente
+		// im Bild, die liefern, was es braucht; Senken die, die brauchen, was es liefert.
+		// Verbunden wird ueber ate:receiveItsDataFrom (Empfaenger -> Lieferant).
+		RECEIVES: 'http://www.auster-gmbh.de/2010/08/anttree-lib#receiveItsDataFrom',
+		needsConfig: function(el)
+		{
+			return this.statements(el, 'i_need').length + this.statements(el, 'i_give').length > 0;
+		},
+		visibleElements: function()
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web, out = [];
+			var nodes = document.querySelectorAll('#ate_apps svg.ate-app, #ate_apps svg.ate-element');
+			for(var i = 0; i < nodes.length; i++)
+			{
+				try {
+					var o = sw.getObjByRepresentationObj(nodes[i].getAttribute('data-app'));
+					if(o && out.indexOf(o) < 0) out.push(o);
+				} catch(e) {}
+			}
+			return out;
+		},
+		wire: function(receiver, supplier)
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			try {
+				sw.setManuallyGraph(receiver, sw.getObjecttoClazz(this.RECEIVES), supplier);
+			} catch(e) { console.warn('[configure] Verbindung nicht gesetzt:', e.errorText || e.message || e); }
+			console.info('[configure]', this.nameOf(receiver), '<-', this.nameOf(supplier));
+			this.refreshLabels();
+		},
+		suppliersOf: function(el)
+		{
+			var edges = el && el.output && el.output[this.RECEIVES];
+			return edges ? edges.map(function(e){ return e.successor; }).filter(Boolean) : [];
+		},
+		configure: function(el, frame)
+		{
+			var h = this, groups = [];
+			var all = this.visibleElements().filter(function(o){ return o !== el; });
+			var offer = function(o, pick)
+			{
+				return { key: h.nameOf(o), label: h.nameOf(o).split('#').pop(),
+					purpose: h.labelOf(o.superObj || o), pick: pick };
+			};
+			this.statements(el, 'i_need').forEach(function(d)
+			{
+				groups.push({ title: 'Source · ' + h.labelOf(d), empty: 'no element gives ' + h.labelOf(d),
+					items: all.filter(function(o){
+						return h.statements(o, 'i_give').some(function(g){ return h.fits(g, d); });
+					}).map(function(o){ return offer(o, function(){ h.wire(el, o); }); }) });
+			});
+			this.statements(el, 'i_give').forEach(function(d)
+			{
+				groups.push({ title: 'Sink · ' + h.labelOf(d), empty: 'no element needs ' + h.labelOf(d),
+					items: all.filter(function(o){
+						return h.statements(o, 'i_need').some(function(n){ return h.fits(d, n); });
+					}).map(function(o){ return offer(o, function(){ h.wire(o, el); }); }) });
+			});
+			this.menu(frame, 'Configure ' + this.nameOf(el).split('#').pop(), groups, 'Nothing to configure.');
+		},
+		refreshLabels: function()
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var nodes = document.querySelectorAll('#ate_apps svg.ate-element');
+			for(var i = 0; i < nodes.length; i++)
+			{
+				var o = null;
+				try { o = sw.getObjByRepresentationObj(nodes[i].getAttribute('data-app')); } catch(e) {}
+				var w = nodes[i].querySelector(':scope > text.ate-element-wiring');
+				if(o && w)
+					w.textContent = this.suppliersOf(o).map(function(s){ return '← ' + s.getName().split('#').pop(); }).join('  ');
+			}
+		},
+
 		// Ein Kind ohne eigenes Zeichnen (z. B. ate:Process): schlichter Rahmen mit Label.
 		plain: function(frame, el, area)
 		{
@@ -239,9 +377,41 @@
 				var lbl = el.superObj && el.superObj.getName ? el.superObj.getName() : name;
 				text.textContent = lbl.split('#').pop() + ' · ' + name.split('#').pop();
 				node.appendChild(text);
+				var wiring = document.createElementNS(this.SVG_NS, 'text');
+				wiring.setAttribute('class', 'ate-element-wiring');
+				wiring.setAttribute('x', '50%'); wiring.setAttribute('y', '50%');
+				wiring.setAttribute('dy', '1.6em');
+				wiring.setAttribute('text-anchor', 'middle');
+				node.appendChild(wiring);
+				if(this.needsConfig(el))
+				{
+					// Konfigurationsstelle: ein kleines Plus oben rechts (Lage aus dem CSS)
+					var h = this;
+					var cfg = document.createElementNS(this.SVG_NS, 'svg');
+					cfg.setAttribute('class', 'ate-element-config');
+					cfg.setAttribute('viewBox', '-10 -10 20 20');
+					var disc = document.createElementNS(this.SVG_NS, 'circle');
+					disc.setAttribute('class', 'ate-construct-plus-disc');
+					disc.setAttribute('r', '9');
+					cfg.appendChild(disc);
+					var sign = document.createElementNS(this.SVG_NS, 'path');
+					sign.setAttribute('class', 'ate-construct-plus-sign');
+					sign.setAttribute('d', 'M -4,0 L 4,0 M 0,-4 L 0,4');
+					cfg.appendChild(sign);
+					cfg.addEventListener('click', function(ev){ ev.stopPropagation(); h.configure(el, node); });
+					node.appendChild(cfg);
+				}
 				frame.appendChild(node);
 			}
 			this.place(node, area);
+			var c = node.querySelector(':scope > svg.ate-element-config');
+			if(c)
+			{
+				var W = parseFloat(node.getAttribute('width')) || 0;
+				c.setAttribute('x', Math.max(0, W - 64)); c.setAttribute('y', '28');
+				c.setAttribute('width', '28'); c.setAttribute('height', '28');
+			}
+			this.refreshLabels();
 		},
 
 		// Platz einer inneren App im Rahmen ihres Gastgebers. Vorgabe: gleiche Spalten,
@@ -442,18 +612,10 @@
 		var appActivate = me.onActivate;
 
 		var hostApp = null;   // wer Construct beherbergt (Absender des onActivate)
-		var menu = null;
 
 		var ATE = 'http://www.auster-gmbh.de/2010/08/anttree-lib#';
-		var LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
-		var nameOf = function(x) { return x && x.getName ? x.getName() : String(x); };
-		var short  = function(x) { return nameOf(x).split('#').pop(); };
-		var labelOf = function(x)
-		{
-			var e = x && x.output && x.output[LABEL];
-			var t = (e && e.length && e[0].successor) ? String(e[0].successor.toString()).trim() : '';
-			return (t || short(x)).replace(/^ate:/, '');
-		};
+		var nameOf  = host.nameOf;
+		var labelOf = host.labelOf;
 
 		// Was darf hier hinein? Die Aufnahme (i_take) des Gastgebers — hat er keine
 		// (etwa die Illustration ganz oben), die eigene. Angeboten wird jede Unterklasse
@@ -472,8 +634,11 @@
 				var kind = host.statements(t, 'i_am')[0];
 				if(!kind || !takes.some(function(tk){ return host.fits(kind, tk); })) return;
 				var key = nameOf(kind);
-				if(!byKind[key]) { byKind[key] = { kind: kind, items: [] }; groups.push(byKind[key]); }
-				byKind[key].items.push(t);
+				if(!byKind[key]) { byKind[key] = { title: labelOf(kind), items: [] }; groups.push(byKind[key]); }
+				var purpose = host.statements(t, 'elements_purpose')[0];
+				byKind[key].items.push({ key: nameOf(t), label: labelOf(t),
+					purpose: purpose ? String(purpose.toString()) : '',
+					pick: function(){ replaceBy(t); } });
 			});
 			return groups;
 		};
@@ -500,87 +665,16 @@
 			if(hostApp && hostApp.refreshChildren) hostApp.refreshChildren();
 		};
 
-		var closeMenu = function()
-		{
-			if(menu) { menu.remove(); menu = null; }
-			var f = me.frameNode();
-			if(f) f.classList.remove('ate-construct-choosing');
-		};
-
 		var openMenu = function()
 		{
 			var frame = me.frameNode();
 			if(!frame) return;
-			closeMenu();
-			var XHTML = 'http://www.w3.org/1999/xhtml';
-			menu = document.createElementNS(host.SVG_NS, 'foreignObject');
-			menu.setAttribute('class', 'ate-construct-menu');
-			menu.setAttribute('x', '0'); menu.setAttribute('y', '0');
-			menu.setAttribute('width', '100%'); menu.setAttribute('height', '100%');
-
-			var box = document.createElementNS(XHTML, 'div');
-			box.setAttribute('class', 'ate-construct-menu-box');
-			var head = document.createElementNS(XHTML, 'div');
-			head.setAttribute('class', 'ate-construct-menu-head');
-			head.textContent = 'What goes here?';
-			var shut = document.createElementNS(XHTML, 'button');
-			shut.setAttribute('class', 'ate-construct-menu-close');
-			shut.setAttribute('type', 'button');
-			shut.textContent = '×';
-			shut.addEventListener('click', function(ev){ ev.stopPropagation(); closeMenu(); });
-			head.appendChild(shut);
-			box.appendChild(head);
-
-			var groups = offers();
-			if(!groups.length)
-			{
-				var none = document.createElementNS(XHTML, 'p');
-				none.setAttribute('class', 'ate-construct-menu-empty');
-				none.textContent = 'Nothing can be placed here.';
-				box.appendChild(none);
-			}
-			groups.forEach(function(g)
-			{
-				var title = document.createElementNS(XHTML, 'div');
-				title.setAttribute('class', 'ate-construct-menu-group');
-				title.textContent = labelOf(g.kind);
-				box.appendChild(title);
-				g.items.forEach(function(cls)
-				{
-					var item = document.createElementNS(XHTML, 'button');
-					item.setAttribute('type', 'button');
-					item.setAttribute('class', 'ate-construct-menu-item');
-					item.setAttribute('data-class', nameOf(cls));
-					var name = document.createElementNS(XHTML, 'span');
-					name.setAttribute('class', 'ate-construct-menu-name');
-					name.textContent = labelOf(cls);
-					item.appendChild(name);
-					var purpose = host.statements(cls, 'elements_purpose')[0];
-					if(purpose)
-					{
-						var p = document.createElementNS(XHTML, 'span');
-						p.setAttribute('class', 'ate-construct-menu-purpose');
-						p.textContent = String(purpose.toString());
-						item.appendChild(p);
-					}
-					item.addEventListener('click', function(ev)
-					{
-						ev.stopPropagation();
-						closeMenu();
-						replaceBy(cls);
-					});
-					box.appendChild(item);
-				});
-			});
-			menu.appendChild(box);
-			frame.appendChild(menu);
-			frame.classList.add('ate-construct-choosing');
+			host.menu(frame, 'What goes here?', offers(), 'Nothing can be placed here.');
 		};
 
 		me.onActivate = function(type, message)
 		{
 			hostApp = (message && message.getRequester) ? message.getRequester() : null;
-			menu = null;
 			appActivate.call(this, type, message);
 			var frame = me.frameNode();
 			if(!frame) return;
@@ -654,6 +748,10 @@
 			'what an element is: a node of ate:visualisation_element', RDF_PROPERTY);
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_take', 'ate:i_take',
 			'which kinds an element takes in; a broader kind takes all below it', RDF_PROPERTY);
+		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_need', 'ate:i_need',
+			'datatype an element needs (its sources give it)', RDF_PROPERTY);
+		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_give', 'ate:i_give',
+			'datatype an element gives (its sinks need it)', RDF_PROPERTY);
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'elements_purpose', 'ate:elements_purpose',
 			'what an element is for, as text', RDF_PROPERTY);
 
@@ -4292,6 +4390,9 @@ helpvar.getNewBagEntryEvent  = function(event)
 		tell('Construct', 'offers what can be placed here and takes the place of the chosen element');
 
 		say('Process', 'i_am', 've_process');
+		// Probe fuer Quellen und Senken: ein Prozess nimmt ein SPARQL-Ergebnis und gibt eines.
+		say('Process', 'i_need', 'SPARQLResult');
+		say('Process', 'i_give', 'SPARQLResult');
 		tell('Process', 'runs for itself or for a theme, hidden or visible');
 
 		// Theme ist Umgebung, keine Einbettung (STW: nicht in Stein gemeisselt).
