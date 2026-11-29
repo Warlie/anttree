@@ -311,13 +311,20 @@ de.auster_gmbh.semanticelement['http://www.w3.org/2000/01/rdf-schema#Resource'] 
  		//This part creates all definitions first
  		
  		try { // func_lib.js  simpel xpath
- 			xpathRequest(document, "//@*[local-name() = 'about']", document).forEach((element) => 
+ 			xpathRequest(document, "//@*[local-name() = 'about' or local-name() = 'ID']", document).forEach((element) => 
  				{
- 					if(element.nodeValue.includes("#"))
+ 					var value = de.auster_gmbh.semanticelement.tools.resolveID(element);
+ 					if(value.includes("#"))
+ 					try
  					{ 
  					de.auster_gmbh.semanticelement.tools.analyseNode(element).about(
  					de.auster_gmbh.semanticelement.tools.analyseNode(element.ownerElement)
- 					,element.nodeValue);
+ 					,value);
+ 					}
+ 					catch(err)
+ 					{
+ 						// je Element: ein unbekannter Bauplan haelt die uebrigen nicht auf (2026-11-29)
+ 						console.warn('[semantic] nicht gepraegt:', value, '—', err.message || err);
  					}
  				});
         } catch (err) {
@@ -779,6 +786,29 @@ de.auster_gmbh.semanticelement['http://www.w3.org/2000/01/rdf-schema#Resource'];
   	  });
 
   }
+
+// rdf:ID (2026-11-29) — benennt wie rdf:about, aber relativ: ID="Folder" heisst
+// <Basis>#Folder, Basis ist der Default-Namensraum des Dokuments (wie qPortal,
+// rdf_ID.php:57). Ein Wert mit '#' oder '://' bleibt, wie er ist. Das Verhalten
+// (about/connect, Behandlung DEFINITION) erbt es von rdf:about; aufgeloest wird
+// beim Lesen des Attributs (de.auster_gmbh.semanticelement.tools.resolveID).
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#ID'] = function(){};
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#ID'].prototype = new de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#about']();
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#ID'].prototype.constructor = de.auster_gmbh.semanticelement.stdclass;
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#ID'].prototype.name = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#ID';
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#ID'].prototype.baseClazz =
+de.auster_gmbh.semanticelement['http://www.w3.org/1999/02/22-rdf-syntax-ns#about'];
+
+de.auster_gmbh.semanticelement.tools.resolveID = function(attr)
+{
+	var value = String(attr.value || attr.nodeValue || '').trim();
+	var isID = attr.namespaceURI === 'http://www.w3.org/1999/02/22-rdf-syntax-ns' && attr.localName === 'ID';
+	if(!isID || value.indexOf('#') >= 0 || value.indexOf('://') >= 0) return value;
+	var el = attr.ownerElement;
+	var base = (el && el.lookupNamespaceURI(null)) ||
+		(el && el.ownerDocument && el.ownerDocument.documentElement.lookupNamespaceURI(null)) || '';
+	return base.replace(/#$/, '') + '#' + value;
+};
 
 
 	

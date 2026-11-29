@@ -727,6 +727,55 @@
 	'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property');
 	de.auster_gmbh.semanticelement['http://www.w3.org/2006/05/pedl-lib#event'].prototype.handling = de.auster_gmbh.semanticelement.TAG;
 
+	/*
+	*	Grundlagen aus qPortal (2026-11-29), damit Anttree den Registrierungsbogen
+	*	(ontologies/registry_surface.owl) und die .pedl-Dateien lesen kann. Namen wie in
+	*	qPortal (classes/ns/pedl). Vorher unbekannt: der Bogen praegte PhpConstructor,
+	*	PhpParameter, PhpFunction usw. aus Grundlagen, die es hier nicht gab.
+	*/
+	(function()
+	{
+		var sw = de.auster_gmbh.semanticelement.semantic_web;
+		var P = 'http://www.w3.org/2006/05/pedl-lib#';
+		var PROPERTY = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property';
+		var sub = function(parent, name, comment)
+		{
+			sw.createFullBagEntry(1, P + parent, P + name, 'pedl:' + name, comment, P + parent);
+		};
+		sub('Object_Function',   'Object_Constructor', 'constructor of an object class');
+		sub('object_parameter',  'Object_Parameter',   'parameter of an object function (qPortal spelling)');
+		sub('Instance-Function', 'Free_Function',      'function without receiver: free code, file, include');
+		sub('object_parameter',  'Free_Variable',      'named place outside classes, e.g. a global constant');
+		// In einer .pedl stehen Parameter als Kindknoten (<PhpParameter rdf:ID=…>) — sie
+		// gehoeren in den Bag ihrer Methode. Das alte pedl:object_parameter ist TAG (Text).
+		de.auster_gmbh.semanticelement[P + 'Object_Parameter'].prototype.handling = de.auster_gmbh.semanticelement.NODE;
+		de.auster_gmbh.semanticelement[P + 'Free_Variable'].prototype.handling = de.auster_gmbh.semanticelement.NODE;
+
+		// Eigenschaften als Text (TAG): Attribute und schlichte Kindknoten
+		var tag = function(uri, label, comment)
+		{
+			sw.createFullBagEntry(1, PROPERTY, uri, label, comment, PROPERTY);
+			de.auster_gmbh.semanticelement[uri].prototype.handling = de.auster_gmbh.semanticelement.TAG;
+		};
+		tag(P + 'name',       'pedl:name',       'name as written in the code');
+		tag(P + 'visibility', 'pedl:visibility', 'public, private, protected, implicit');
+		tag(P + 'src',        'pedl:src',        'path of the code resource');
+		tag(P + 'hash',       'pedl:hash',       'sha256 of the code resource');
+		sw.createFullBagEntry(1, PROPERTY, P + 'hasCodeResource', 'pedl:hasCodeResource',
+			'where the code of an element lives', PROPERTY);
+
+		var DC = 'http://purl.org/dc/terms/#';            // so wie full_URI() es zusammensetzt
+		var DESC = 'http://www.trscript.de/2026/pedl-desc#';
+		['title', 'identifier', 'description', 'creator'].forEach(function(n)
+		{
+			tag(DC + n, 'dcterms:' + n, 'Dublin Core term ' + n);
+		});
+		['text', 'function', 'tricky'].forEach(function(n)
+		{
+			tag(DESC + n, 'desc:' + n, 'description layer: ' + n);
+		});
+	})();
+
  	//de.auster_gmbh.semanticelement.semantic_web.addBagEntryObj('http://www.w3.org/2000/01/rdf-schema#Resource');
  	
  	//de.auster_gmbh.semanticelement.semantic_web.swappointer();

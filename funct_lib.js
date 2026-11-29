@@ -154,7 +154,7 @@ de.auster_gmbh.semanticelement.REF = 5;
 	 		if(de.auster_gmbh.semanticelement.tools.showHandlingToURI(node.attributes[j].namespaceURI  + '#' +  node.attributes[j].localName) == de.auster_gmbh.semanticelement.DEFINITION)
 	 		{
 
-	 			this.newURI = node.attributes[j].value;
+	 			this.newURI = de.auster_gmbh.semanticelement.tools.resolveID(node.attributes[j]);
 	 			this.elementType = 1;
 	 		}
 	 		

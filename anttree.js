@@ -788,6 +788,23 @@
 			var S = new de.auster_gmbh.library.tools.SPARQLObject(de.auster_gmbh.semanticelement.semantic_web);
 			var objectClasses = S.getSubClasses(PEDL + 'Object_Class').toArray();
 			var all = S.getSubClasses(PEDL + 'Class').toArray();
+			// Dazu, was durch Prototyping entstand (<PhpClass rdf:ID="Folder"> aus einer
+			// .pedl): keine rdfs:subClassOf-Kante, aber die superObj-Kette fuehrt zu
+			// pedl:Object_Class. Nur die Klassen-Ebene (keine Methoden, keine Exemplare).
+			var reg = de.auster_gmbh.semanticelement;
+			Object.keys(reg).forEach(function(uri)
+			{
+				var rep = reg[uri] && reg[uri].representation;
+				if(!rep || typeof rep.isSubObjectOf !== 'function' || uri.indexOf('#') < 0) return;
+				if(isFunction(rep)) return;
+				if(rep.isSubObjectOf(PEDL + 'Object_Class') && objectClasses.indexOf(rep) < 0)
+				{
+					// Klassenbegriffe selbst (PhpClass, PhpInterface …) nicht als Klasse anbieten
+					var sup = rep.superObj && rep.superObj.getName ? rep.superObj.getName() : '';
+					if(sup === PEDL + 'Object_Class') return;
+					objectClasses.push(rep);
+				}
+			});
 			var item = function(c)
 			{
 				var purpose = host.statements(c, 'elements_purpose')[0];
