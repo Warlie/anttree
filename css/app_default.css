@@ -23,3 +23,25 @@ svg.ate-app .ate-app-frame {
  *	x: 60%; y: 50%; width: 30%; height: calc(50% - 40px);
  * }
  */
+
+/* ate:Construct — das Plus (viewBox -50..50, also Einheiten relativ zur kuerzeren Seite) */
+svg.ate-construct-plus {
+	pointer-events: none;
+}
+svg.ate-construct-plus .ate-construct-plus-disc {
+	fill: #ffffff;
+	stroke: #b9c14f;
+	stroke-width: 1.5;
+	pointer-events: all;
+	cursor: pointer;
+}
+svg.ate-construct-plus .ate-construct-plus-sign {
+	fill: none;
+	stroke: #8a9230;
+	stroke-width: 3;
+	stroke-linecap: round;
+	pointer-events: none;
+}
+svg.ate-construct-plus:hover .ate-construct-plus-disc {
+	fill: #f4f7ee;
+}

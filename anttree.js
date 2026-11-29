@@ -236,8 +236,9 @@
 		}
 	};
 
-	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
-	function(som)
+	// Verhalten einer ate:App, benannt, damit Unterklassen (ate:Construct) es
+	// uebernehmen und erweitern koennen — setBehavior ersetzt, es verkettet nicht.
+	de.auster_gmbh.library.appHost.behavior = function(som)
 	{
 		var mysom = som;
 		var host = de.auster_gmbh.library.appHost;
@@ -309,12 +310,74 @@
 			relayout();
 		};
 		mysom.currentObject.isShown = function() { return !!frame; };
+		mysom.currentObject.frameNode = function() { return frame; };
 
 		mysom.currentObject.onDeactivate = function(type, message)
 		{
 			for(var i = 0; i < children.length; i++)
 				if(children[i].onDeactivate) children[i].onDeactivate('*', null);
 			if(frame) { frame.remove(); frame = null; }
+		};
+	};
+	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2, de.auster_gmbh.library.appHost.behavior);
+
+	/*
+	*	ate:Construct — die Bau-App (2026-11-29, Schritt 1)
+	*
+	*	Sieht aus wie jede ate:App und traegt ein grosses Plus in der Mitte.
+	*	Ziel (STW): ein Tipp aufs Plus oeffnet eine Auswahlliste; Construct ersetzt sich
+	*	durch das gewaehlte Element, das — wenn es Kinder kennt — wieder ein Plus traegt.
+	*	Heute meldet der Tipp sich nur in der Konsole.
+	*
+	*	Das Plus liegt in einem eigenen <svg class="ate-construct-plus"> ueber die ganze
+	*	Flaeche, mit viewBox um den Nullpunkt: so steht es immer in der Mitte und waechst
+	*	mit der kuerzeren Seite. Groesse, Farbe, Strich kommen aus dem CSS.
+	*/
+ 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
+	1,
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#App',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#Construct',
+	'ate:Construct',
+	'Builds an application: a plus offers what can be placed here',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#App');
+
+	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
+	function(som)
+	{
+		var host = de.auster_gmbh.library.appHost;
+		host.behavior(som);
+		var me = som.currentObject;
+		var appActivate = me.onActivate;
+
+		me.onActivate = function(type, message)
+		{
+			appActivate.call(this, type, message);
+			var frame = me.frameNode();
+			if(!frame) return;
+
+			var holder = document.createElementNS(host.SVG_NS, 'svg');
+			holder.setAttribute('class', 'ate-construct-plus');
+			holder.setAttribute('width', '100%');
+			holder.setAttribute('height', '100%');
+			holder.setAttribute('viewBox', '-50 -50 100 100');
+			holder.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+			var disc = document.createElementNS(host.SVG_NS, 'circle');
+			disc.setAttribute('class', 'ate-construct-plus-disc');
+			disc.setAttribute('r', '20');
+			holder.appendChild(disc);
+
+			var sign = document.createElementNS(host.SVG_NS, 'path');
+			sign.setAttribute('class', 'ate-construct-plus-sign');
+			sign.setAttribute('d', 'M -10,0 L 10,0 M 0,-10 L 0,10');
+			holder.appendChild(sign);
+
+			holder.addEventListener('click', function(ev)
+			{
+				ev.stopPropagation();
+				console.info('[Construct] Plus getippt:', me.getName(), '— Auswahlliste folgt');
+			});
+			frame.appendChild(holder);
 		};
 	});
 
