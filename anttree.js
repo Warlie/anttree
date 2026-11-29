@@ -392,6 +392,47 @@
 			var edges = el && el.output && el.output[this.RECEIVES];
 			return edges ? edges.map(function(e){ return e.successor; }).filter(Boolean) : [];
 		},
+		// Pipes des Themas (2026-11-29): Definitionen, die es ab dem Laden geben soll. Bis
+		// sie im Dokument stehen, kommen sie aus dem gehaltenen Stand der Editoren
+		// (localStorage anttree.model.*) — hier mit festem Namen ins Netz gelegt; der
+		// Editor findet sie spaeter vor (newInstance mit exactURI nimmt das vorhandene).
+		PIPE_URI: 'http://www.w3.org/2006/05/pedl-lib#pipe',
+		knownPipes: function()
+		{
+			var h = this, reg = de.auster_gmbh.semanticelement, out = [];
+			try
+			{
+				for(var i = 0; i < window.localStorage.length; i++)
+				{
+					var k = window.localStorage.key(i);
+					if(!k || k.indexOf('anttree.model.') !== 0) continue;
+					var m = JSON.parse(window.localStorage.getItem(k) || 'null');
+					(m && m.pipes || []).forEach(function(uri){ h.newInstance(h.PIPE_URI, null, null, uri); });
+				}
+			} catch(e) {}
+			Object.keys(reg).forEach(function(uri)
+			{
+				var o = reg[uri] && reg[uri].representation;
+				if(o && uri.indexOf('#') >= 0 && uri !== h.PIPE_URI && out.indexOf(o) < 0
+					&& typeof o.isSubObjectOf === 'function' && o.isSubObjectOf(h.PIPE_URI)) out.push(o);
+			});
+			return out;
+		},
+		pipeEdges: function(el, prop)
+		{
+			var e = el && el.output && el.output['http://www.w3.org/2006/05/pedl-lib#' + prop];
+			return e ? e.map(function(x){ return x.successor; }).filter(Boolean) : [];
+		},
+		attachPipe: function(el, prop, pipe)
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			if(this.pipeEdges(el, prop).indexOf(pipe) >= 0) return;
+			try { sw.setManuallyGraph(el, sw.getObjecttoClazz('http://www.w3.org/2006/05/pedl-lib#' + prop), pipe); }
+			catch(e) { console.warn('[configure] Pipe nicht angeschlossen:', e.errorText || e.message || e); }
+			console.info('[configure]', this.nameOf(el), prop, this.nameOf(pipe));
+			this.refreshLabels();
+		},
+
 		configure: function(el, frame)
 		{
 			var h = this, groups = [];
@@ -415,6 +456,23 @@
 						return h.statements(o, 'i_need').some(function(n){ return h.fits(d, n); });
 					}).map(function(o){ return offer(o, function(){ h.wire(o, el); }); }) });
 			});
+			// Pipes des Themas: wer liefert, speist eine (pipe_in) — wie die Textarea im
+			// taxonomischen Thema; wer braucht, liest aus einer (pipe_out) — wie das Panel.
+			var pipes = this.knownPipes();
+			var pipeItem = function(pipe, prop)
+			{
+				var conv = [];
+				for(var i = 0; pipe.bag_many && i < pipe.bag_many(); i++) conv.push(h.labelOf(pipe.getBagElement(i)));
+				return { key: prop + ':' + h.nameOf(pipe), label: h.nameOf(pipe).split('#').pop(),
+					purpose: (prop === 'pipe_in' ? 'feeds the pipe' : 'reads from the pipe') + (conv.length ? ' · ' + conv.join(', ') : ''),
+					pick: function(){ h.attachPipe(el, prop, pipe); } };
+			};
+			if(this.statements(el, 'i_give').length)
+				groups.push({ title: 'Feed pipe', empty: 'no pipe in this theme',
+					items: pipes.map(function(p){ return pipeItem(p, 'pipe_in'); }) });
+			if(this.statements(el, 'i_need').length)
+				groups.push({ title: 'Read from pipe', empty: 'no pipe in this theme',
+					items: pipes.map(function(p){ return pipeItem(p, 'pipe_out'); }) });
 			this.menu(frame, 'Configure ' + this.nameOf(el).split('#').pop(), groups, 'Nothing to configure.');
 		},
 		refreshLabels: function()
@@ -427,7 +485,10 @@
 				try { o = sw.getObjByRepresentationObj(nodes[i].getAttribute('data-app')); } catch(e) {}
 				var w = nodes[i].querySelector(':scope > text.ate-element-wiring');
 				if(o && w)
-					w.textContent = this.suppliersOf(o).map(function(s){ return '← ' + s.getName().split('#').pop(); }).join('  ');
+					w.textContent = this.suppliersOf(o).map(function(s){ return '← ' + s.getName().split('#').pop(); })
+						.concat(this.pipeEdges(o, 'pipe_out').map(function(s){ return '← ' + s.getName().split('#').pop(); }))
+						.concat(this.pipeEdges(o, 'pipe_in').map(function(s){ return '→ ' + s.getName().split('#').pop(); }))
+						.join('  ');
 			}
 		},
 
