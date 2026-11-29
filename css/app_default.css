@@ -13,3 +13,13 @@ svg.ate-app .ate-app-frame {
 	stroke: #b9c14f;
 	stroke-width: 3px;
 }
+
+/* Innere Apps (App in App): ihr Platz im Gastgeber ist ein unsichtbares
+ * <rect class="ate-app-slot" data-app="<uri>">. Ohne Regel stehen sie in gleichen
+ * Spalten; Lage und Groesse lassen sich hier ueberschreiben, Prozent und calc()
+ * beziehen sich auf den Gastgeber. Beispiel:
+ *
+ * rect.ate-app-slot[data-app$="#reiheB"] {
+ *	x: 60%; y: 50%; width: 30%; height: calc(50% - 40px);
+ * }
+ */

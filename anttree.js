@@ -90,6 +90,12 @@
 	*
 	*	Gastgeber reichen die Flaeche als Kontext des onActivate-Ereignisses herein
 	*	({x, y, width, height}); ohne Kontext gilt die freie Flaeche des Editors.
+	*
+	*	App in App (2026-11-29): eine ate:App direkt in einer ate:App oder in einem
+	*	Panel dazwischen (svg:g) ist eine innere App. Sie bekommt einen Platzhalter
+	*	<rect class="ate-app-slot" data-app="<uri>"> im Rahmen des Gastgebers —
+	*	Vorgabe gleiche Spalten, das CSS darf x/y/width/height ueberschreiben — und
+	*	zeichnet sich in dessen Flaeche. Gastgeber legen bei jeder Groessenaenderung neu.
 	*/
 	de.auster_gmbh.library.appHost = {
 		SVG_NS: 'http://www.w3.org/2000/svg',
@@ -132,9 +138,87 @@
 					pending = false;
 					var area = host.freeArea();
 					var frames = document.querySelectorAll('svg.ate-app[data-host="editor"]');
-					for(var i = 0; i < frames.length; i++) host.place(frames[i], area);
+					for(var i = 0; i < frames.length; i++)
+					{
+						host.place(frames[i], area);
+						if(frames[i].__relayout) frames[i].__relayout();
+					}
 				});
 			});
+		},
+
+		APP: 'http://www.auster-gmbh.de/2010/08/anttree-lib#App',
+		isApp: function(el)
+		{
+			return !!el && ((typeof el.isSubObjectOf === 'function' && el.isSubObjectOf(this.APP)) ||
+				(typeof el.isSubClassOf === 'function' && el.isSubClassOf(this.APP)));
+		},
+
+		// Innere Apps einer App (2026-11-29): direkt in ihrem Bag oder in einem Panel
+		// dazwischen (svg:g o. ae.). In eine innere App wird nicht abgestiegen — ihre
+		// Kinder sind ihre Sache. Doppelte zaehlen einmal.
+		childApps: function(el, out, seen)
+		{
+			out = out || []; seen = seen || [el];
+			if(!el || typeof el.bag_many !== 'function') return out;
+			for(var i = 0; i < el.bag_many(); i++)
+			{
+				var c = el.getBagElement(i);
+				if(!c || seen.indexOf(c) >= 0) continue;
+				seen.push(c);
+				if(this.isApp(c)) { if(c.onActivate) out.push(c); }
+				else this.childApps(c, out, seen);
+			}
+			return out;
+		},
+
+		// Platz einer inneren App im Rahmen ihres Gastgebers. Vorgabe: gleiche Spalten,
+		// als Attribute am Platzhalter <rect class="ate-app-slot" data-app="…">. CSS darf
+		// sie ueberschreiben (bei rect wirkt x/y/width/height aus CSS, beim inneren svg
+		// nicht), Prozent und calc() beziehen sich auf den Gastgeber. getBBox() liefert
+		// das Ergebnis.
+		slotArea: function(frame, app, index, many)
+		{
+			var W = parseFloat(frame.getAttribute('width'))  || 0;
+			var H = parseFloat(frame.getAttribute('height')) || 0;
+			var pad = 40, gap = 20;
+			var w = Math.max(0, (W - 2 * pad - (many - 1) * gap) / many);
+			var name = app.getName();
+			var slot = null, slots = frame.querySelectorAll(':scope > rect.ate-app-slot');
+			for(var i = 0; i < slots.length; i++)
+				if(slots[i].getAttribute('data-app') === name) slot = slots[i];
+			if(!slot)
+			{
+				slot = document.createElementNS(this.SVG_NS, 'rect');
+				slot.setAttribute('class', 'ate-app-slot');
+				slot.setAttribute('data-app', name);
+				slot.setAttribute('fill', 'none');
+				slot.setAttribute('stroke', 'none');
+				frame.appendChild(slot);
+			}
+			slot.setAttribute('x', pad + index * (w + gap));
+			slot.setAttribute('y', pad);
+			slot.setAttribute('width', w);
+			slot.setAttribute('height', Math.max(0, H - 2 * pad));
+			var b = slot.getBBox();
+			return { x: b.x, y: b.y, width: b.width, height: b.height, node: frame };
+		},
+
+		// Das importierte Stylesheet kommt spaeter als die App; ist es da, wird noch
+		// einmal gelegt, damit Plaetze aus dem CSS greifen.
+		whenStyled: function(style, done)
+		{
+			var tries = 0;
+			(function check()
+			{
+				var ok = false;
+				try {
+					var r = style.sheet && style.sheet.cssRules[0];
+					ok = !!(r && r.styleSheet && r.styleSheet.cssRules);
+				} catch(e) { ok = false; }
+				if(ok) return done();
+				if(++tries < 40) window.setTimeout(check, 50);
+			})();
 		},
 
 		// Ebene fuer alle Apps, zuunterst im Dokument — die Leisten bleiben darueber.
@@ -192,10 +276,42 @@
 			frame.appendChild(box);
 
 			parent.appendChild(frame);
+
+			// App in App: die inneren bekommen je einen Platz in diesem Rahmen.
+			children = host.childApps(mysom.currentObject);
+			frame.__relayout = relayout;
+			relayout();
+			host.whenStyled(style, relayout);
 		};
+
+		var children = [];
+		var relayout = function()
+		{
+			if(!frame) return;
+			for(var i = 0; i < children.length; i++)
+			{
+				var area = host.slotArea(frame, children[i], i, children.length);
+				if(children[i].placeIn && children[i].isShown && children[i].isShown())
+					children[i].placeIn(area);
+				else
+					children[i].onActivate('*', new de.auster_gmbh.library.tools.eventObject(
+						'onActivate', mysom.currentObject, area));
+			}
+		};
+
+		// Vom Gastgeber: neue Flaeche, Inneres neu legen.
+		mysom.currentObject.placeIn = function(area)
+		{
+			if(!frame) return;
+			host.place(frame, area);
+			relayout();
+		};
+		mysom.currentObject.isShown = function() { return !!frame; };
 
 		mysom.currentObject.onDeactivate = function(type, message)
 		{
+			for(var i = 0; i < children.length; i++)
+				if(children[i].onDeactivate) children[i].onDeactivate('*', null);
 			if(frame) { frame.remove(); frame = null; }
 		};
 	});
