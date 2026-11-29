@@ -409,7 +409,7 @@
 			box.setAttribute('class', 'ate-construct-menu-box');
 			var head = document.createElementNS(XHTML, 'div');
 			head.setAttribute('class', 'ate-construct-menu-head');
-			head.textContent = 'Was soll hierhin?';
+			head.textContent = 'What goes here?';
 			var shut = document.createElementNS(XHTML, 'button');
 			shut.setAttribute('class', 'ate-construct-menu-close');
 			shut.setAttribute('type', 'button');
@@ -423,7 +423,7 @@
 			{
 				var none = document.createElementNS(XHTML, 'p');
 				none.setAttribute('class', 'ate-construct-menu-empty');
-				none.textContent = 'Hier nimmt nichts etwas auf.';
+				none.textContent = 'Nothing can be placed here.';
 				box.appendChild(none);
 			}
 			groups.forEach(function(g)
@@ -524,17 +524,17 @@
 		var RDF_PROPERTY = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property';
 		var OWL_CLASS    = 'http://www.w3.org/2002/07/owl#Class';
 
-		sw.createFullBagEntry(1, OWL_CLASS, ATE + 'visualisation_element', 'Elemente',
+		sw.createFullBagEntry(1, OWL_CLASS, ATE + 'visualisation_element', 'Elements',
 			'root of the kinds of visual elements', OWL_CLASS);
 		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_app', 'Apps',
 			'all apps; fanned out below', ATE + 'visualisation_element');
-		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_container', 'Behälter',
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_container', 'Containers',
 			'holds and arranges other elements', ATE + 've_app');
-		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'Bauen',
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'Builders',
 			'builds what takes its place', ATE + 've_app');
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_process', 'Prozesse',
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_process', 'Processes',
 			'hidden or visible process', ATE + 'visualisation_element');
-		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_environment', 'Umgebung',
+		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_environment', 'Environments',
 			'surrounding in which apps and processes live; not embedded itself', ATE + 'visualisation_element');
 
 		sw.createFullBagEntry(1, RDF_PROPERTY, ATE + 'i_am', 'ate:i_am',
