@@ -142,6 +142,7 @@
 			put(frame.querySelector(':scope > svg.ate-element-config'), W - 64, 28);
 			put(frame.querySelector(':scope > svg.ate-element-remove'), 36, H - 64);
 			put(frame.querySelector(':scope > svg.ate-editor-add'), 36, 28);
+			put(frame.querySelector(':scope > svg.ate-editor-export'), 70, 28);
 		},
 
 		// Ein kleiner runder Knopf (Plus oder Minus) in einem eigenen svg.
@@ -156,7 +157,8 @@
 			b.appendChild(disc);
 			var path = document.createElementNS(this.SVG_NS, 'path');
 			path.setAttribute('class', 'ate-construct-plus-sign');
-			path.setAttribute('d', sign === '-' ? 'M -4,0 L 4,0' : 'M -4,0 L 4,0 M 0,-4 L 0,4');
+			path.setAttribute('d', sign === '-' ? 'M -4,0 L 4,0'
+				: sign === 'down' ? 'M 0,-4 L 0,4 M -3,1 L 0,4 L 3,1' : 'M -4,0 L 4,0 M 0,-4 L 0,4');
 			b.appendChild(path);
 			b.addEventListener('click', function(ev){ ev.stopPropagation(); onTap(); });
 			return b;
@@ -1094,7 +1096,13 @@
 			var g = document.createElementNS(NS, 'g');
 			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + sym.kind);
 			g.setAttribute('data-class', host.nameOf(subject));
-			var move = function(){ g.setAttribute('transform', 'translate(' + sym.x + ',' + sym.y + ')'); };
+			// Lage nur im CSS (Layout), nicht am Element — das Dokument kennt keine Positionen
+			if(sym.kind !== 'pipe' && layout[host.nameOf(subject)])
+			{
+				sym.x = layout[host.nameOf(subject)].x; sym.y = layout[host.nameOf(subject)].y;
+			}
+			var move = function(){ setLayout(sym, subject); };
+			sym.__g = g;
 			move();
 			g.__sym = sym;
 
@@ -1195,6 +1203,7 @@
 				};
 				var onUp = function()
 				{
+					saveLayout();
 					g.classList.remove('ate-dragging');
 					g.removeEventListener('pointermove', onMove);
 					g.removeEventListener('pointerup', onUp);
@@ -1210,18 +1219,163 @@
 		me.editorSymbols = function(){ return symbols; };
 		me.editorWires = function(){ return wires; };
 
+		/*
+		*	Layout als CSS (STW 2026-11-29: "Die Idee ueber CSS ist riesig!"). Positionen
+		*	sind Aussehen — sie stehen nicht im Dokument, sondern als Regel je Symbol:
+		*	svg.ate-app[data-app="<editor>"] .ate-editor-symbol[data-class="<uri>"]
+		*	  { transform: translate(Xpx, Ypx); }
+		*	Gehalten in einem <style> im Editor und in localStorage; ausgebbar als Datei.
+		*	Regeln aus einem per ate:hasStyle geladenen Stylesheet werden ebenso gelesen.
+		*	Wer eine Regel hat, wird beim Oeffnen gezeigt (Klassen, dann Methoden).
+		*	Pipes nicht: sie gehoeren in die Definitionen (wie tree:object).
+		*/
+		var layout = {};   // uri -> {x, y}
+		var STORE = function(){ return 'anttree.layout.' + me.getName(); };
+		var quote = function(v){ return '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; };
+		var layoutCSS = function()
+		{
+			var head = 'svg.ate-app[data-app=' + quote(me.getName()) + '] .ate-editor-symbol[data-class=';
+			return Object.keys(layout).map(function(uri)
+			{
+				return head + quote(uri) + '] { transform: translate(' +
+					Math.round(layout[uri].x) + 'px, ' + Math.round(layout[uri].y) + 'px); }';
+			}).join('\n') + '\n';
+		};
+		var styleNode = function()
+		{
+			var frame = me.frameNode();
+			if(!frame) return null;
+			var st = frame.querySelector(':scope > style.ate-editor-layout');
+			if(!st)
+			{
+				st = document.createElementNS(host.SVG_NS, 'style');
+				st.setAttribute('class', 'ate-editor-layout');
+				frame.appendChild(st);
+			}
+			return st;
+		};
+		var setLayout = function(sym, subject)
+		{
+			if(sym.kind === 'pipe')
+			{
+				// Pipes haben (noch) keinen Platz im Layout: Lage am Element
+				var gp = sym.__g; if(gp) gp.setAttribute('transform', 'translate(' + sym.x + ',' + sym.y + ')');
+				return;
+			}
+			layout[host.nameOf(subject)] = { x: sym.x, y: sym.y };
+			var st = styleNode(); if(st) st.textContent = layoutCSS();
+		};
+		var saveLayout = function()
+		{
+			try { window.localStorage.setItem(STORE(), JSON.stringify(layout)); } catch(e) {}
+		};
+		// Regeln aus Stylesheets lesen (eigene + per @import geladene), Form wie oben
+		var readRules = function()
+		{
+			var found = {};
+			var want = 'svg.ate-app[data-app=' + quote(me.getName()) + ']';
+			var walk = function(sheet, depth)
+			{
+				var rules; try { rules = sheet.cssRules; } catch(e) { return; }
+				if(!rules || depth > 4) return;
+				for(var i = 0; i < rules.length; i++)
+				{
+					var r = rules[i];
+					if(r.styleSheet) { walk(r.styleSheet, depth + 1); continue; }
+					if(!r.selectorText || r.selectorText.indexOf(want) !== 0) continue;
+					var m = r.selectorText.match(/\[data-class="((?:[^"\\]|\\.)*)"\]/);
+					var t = r.style && r.style.transform && r.style.transform.match(/translate\(\s*(-?[\d.]+)px,\s*(-?[\d.]+)px\)/);
+					if(m && t) found[m[1].replace(/\\(.)/g, '$1')] = { x: +t[1], y: +t[2] };
+				}
+			};
+			for(var i = 0; i < document.styleSheets.length; i++) walk(document.styleSheets[i], 0);
+			return found;
+		};
+		var loadLayout = function()
+		{
+			var fromFiles = readRules();
+			var stored = {};
+			try { stored = JSON.parse(window.localStorage.getItem(STORE()) || '{}') || {}; } catch(e) {}
+			Object.keys(fromFiles).forEach(function(k){ if(!stored[k]) stored[k] = fromFiles[k]; });
+			return stored;
+		};
+		// Symbole aus dem Layout wiederherstellen: erst Klassen, dann Methoden an ihrer Klasse
+		var restore = function()
+		{
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var known = symbols.map(function(x){ return host.nameOf(x.cls || x.fn || x.obj); });
+			var objs = [];
+			Object.keys(layout).forEach(function(uri)
+			{
+				if(known.indexOf(uri) >= 0) return;
+				try { objs.push(sw.getObjByRepresentationObj(uri)); }
+				catch(e) { console.warn('[Editor] im Layout, aber nicht im Netz:', uri); }
+			});
+			objs.filter(function(o){ return !isFunction(o); }).forEach(function(c)
+			{
+				var sym = { kind: 'class', cls: c, x: layout[host.nameOf(c)].x, y: layout[host.nameOf(c)].y };
+				symbols.push(sym); draw(sym);
+			});
+			objs.filter(isFunction).forEach(function(fn)
+			{
+				var owner = null;
+				try { if(fn.container_many() > 0) owner = fn.getContainerOwner(0); } catch(e) {}
+				var parent = symbols.filter(function(x){ return x.kind === 'class' && x.cls === owner; })[0];
+				if(!parent) { console.warn('[Editor] Methode ohne Klasse im Editor:', host.nameOf(fn)); return; }
+				var sym = { kind: 'method', fn: fn, parent: parent, x: layout[host.nameOf(fn)].x, y: layout[host.nameOf(fn)].y };
+				symbols.push(sym); draw(sym);
+			});
+			drawLinks();
+		};
+		me.editorLayoutCSS = layoutCSS;
+
+		// Layout ausgeben: Text zum Kopieren und Download als Datei
+		var exportLayout = function(frame)
+		{
+			var XHTML = 'http://www.w3.org/1999/xhtml';
+			var css = layoutCSS();
+			var close = host.menu(frame, 'Layout (CSS)', [], '');
+			var box = frame.querySelector(':scope > foreignObject.ate-construct-menu .ate-construct-menu-box');
+			var ta = document.createElementNS(XHTML, 'textarea');
+			ta.setAttribute('class', 'ate-editor-layout-text');
+			ta.setAttribute('readonly', 'readonly');
+			ta.value = css;
+			box.appendChild(ta);
+			var a = document.createElementNS(XHTML, 'a');
+			a.setAttribute('class', 'ate-editor-layout-download');
+			a.setAttribute('download', 'editor_layout.css');
+			a.setAttribute('href', 'data:text/css;charset=utf-8,' + encodeURIComponent(css));
+			a.textContent = 'Download editor_layout.css';
+			box.appendChild(a);
+			return close;
+		};
+
 		me.onActivate = function(type, message)
 		{
 			appActivate.call(this, type, message);
 			var frame = me.frameNode();
 			if(!frame) return;
+			styleNode();
 			symbols.forEach(draw);
 			drawLinks();
 			frame.appendChild(host.button('ate-editor-add', '+', function()
 			{
 				host.menu(frame, 'PEDL classes', pedlClasses(), 'No PEDL classes known.');
 			}));
+			frame.appendChild(host.button('ate-editor-export', 'down', function(){ exportLayout(frame); }));
 			host.corners(frame);
+			// Layout erst, wenn das Stylesheet (ate:hasStyle / Default) geladen ist
+			var restoreOnce = function()
+			{
+				if(restoreOnce.done) return; restoreOnce.done = true;
+				var l = loadLayout();
+				Object.keys(l).forEach(function(k){ if(!layout[k]) layout[k] = l[k]; });
+				var st = styleNode(); if(st) st.textContent = layoutCSS();
+				restore();
+			};
+			var imp = frame.querySelector(':scope > style:not(.ate-editor-layout)');
+			if(imp) host.whenStyled(imp, restoreOnce);
+			window.setTimeout(restoreOnce, 2500);   // Rueckfall, falls whenStyled nie meldet
 		};
 	});
 
