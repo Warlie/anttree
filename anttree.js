@@ -124,6 +124,69 @@
 			frame.setAttribute('y', area.y);
 			frame.setAttribute('width', area.width);
 			frame.setAttribute('height', area.height);
+			this.corners(frame);
+		},
+
+		// Eckknoepfe eines Rahmens: Konfigurieren oben rechts, Entfernen unten links.
+		// Lage in Zahlen, weil x/y aus dem CSS am inneren svg nicht wirken.
+		corners: function(frame)
+		{
+			var W = parseFloat(frame.getAttribute('width')) || 0;
+			var H = parseFloat(frame.getAttribute('height')) || 0;
+			var put = function(btn, x, y)
+			{
+				if(!btn) return;
+				btn.setAttribute('x', Math.max(0, x)); btn.setAttribute('y', Math.max(0, y));
+				btn.setAttribute('width', '28'); btn.setAttribute('height', '28');
+			};
+			put(frame.querySelector(':scope > svg.ate-element-config'), W - 64, 28);
+			put(frame.querySelector(':scope > svg.ate-element-remove'), 36, H - 64);
+		},
+
+		// Ein kleiner runder Knopf (Plus oder Minus) in einem eigenen svg.
+		button: function(cls, sign, onTap)
+		{
+			var b = document.createElementNS(this.SVG_NS, 'svg');
+			b.setAttribute('class', cls);
+			b.setAttribute('viewBox', '-10 -10 20 20');
+			var disc = document.createElementNS(this.SVG_NS, 'circle');
+			disc.setAttribute('class', 'ate-construct-plus-disc');
+			disc.setAttribute('r', '9');
+			b.appendChild(disc);
+			var path = document.createElementNS(this.SVG_NS, 'path');
+			path.setAttribute('class', 'ate-construct-plus-sign');
+			path.setAttribute('d', sign === '-' ? 'M -4,0 L 4,0' : 'M -4,0 L 4,0 M 0,-4 L 0,4');
+			b.appendChild(path);
+			b.addEventListener('click', function(ev){ ev.stopPropagation(); onTap(); });
+			return b;
+		},
+
+		// Entfernen (2026-11-29): das Element verlaesst den Bag seines Gastgebers, eine
+		// neue Construct nimmt den Platz ein (der Platz hat wieder sein Plus). Kinder
+		// gehen mit, Verbindungen (receiveItsDataFrom) zu ihm und von ihm werden gekappt.
+		remove: function(el, owner)
+		{
+			var spot = this.containerOf(owner, el);
+			if(!spot) { console.warn('[remove] nicht im Bag gefunden:', this.nameOf(el)); return; }
+			var R = this.RECEIVES;
+			var cut = function(list, other)
+			{
+				return (list || []).filter(function(e){ return e.successor !== other && e.antecessor !== other; });
+			};
+			this.visibleElements().forEach(function(o)
+			{
+				if(o === el) return;
+				if(o.output && o.output[R]) o.output[R] = cut(o.output[R], el);
+				if(o.input && o.input[R]) o.input[R] = cut(o.input[R], el);
+			});
+			if(el.output) el.output[R] = [];
+			if(el.input) el.input[R] = [];
+			spot.holder.bag[spot.index] = this.newInstance(
+				'http://www.auster-gmbh.de/2010/08/anttree-lib#Construct', el);
+			if(this.canDraw(el) && el.onDeactivate) el.onDeactivate('*', null);
+			console.info('[remove]', this.nameOf(el), 'aus', this.nameOf(owner));
+			if(owner.refreshChildren) owner.refreshChildren();
+			this.refreshLabels();
 		},
 		follow: function(frame)
 		{
@@ -357,7 +420,7 @@
 		},
 
 		// Ein Kind ohne eigenes Zeichnen (z. B. ate:Process): schlichter Rahmen mit Label.
-		plain: function(frame, el, area)
+		plain: function(frame, el, area, owner)
 		{
 			var name = el.getName(), node = null;
 			var all = frame.querySelectorAll(':scope > svg.ate-element');
@@ -383,34 +446,14 @@
 				wiring.setAttribute('dy', '1.6em');
 				wiring.setAttribute('text-anchor', 'middle');
 				node.appendChild(wiring);
+				var h = this;
 				if(this.needsConfig(el))
-				{
-					// Konfigurationsstelle: ein kleines Plus oben rechts (Lage aus dem CSS)
-					var h = this;
-					var cfg = document.createElementNS(this.SVG_NS, 'svg');
-					cfg.setAttribute('class', 'ate-element-config');
-					cfg.setAttribute('viewBox', '-10 -10 20 20');
-					var disc = document.createElementNS(this.SVG_NS, 'circle');
-					disc.setAttribute('class', 'ate-construct-plus-disc');
-					disc.setAttribute('r', '9');
-					cfg.appendChild(disc);
-					var sign = document.createElementNS(this.SVG_NS, 'path');
-					sign.setAttribute('class', 'ate-construct-plus-sign');
-					sign.setAttribute('d', 'M -4,0 L 4,0 M 0,-4 L 0,4');
-					cfg.appendChild(sign);
-					cfg.addEventListener('click', function(ev){ ev.stopPropagation(); h.configure(el, node); });
-					node.appendChild(cfg);
-				}
+					node.appendChild(this.button('ate-element-config', '+', function(){ h.configure(el, node); }));
+				if(owner)
+					node.appendChild(this.button('ate-element-remove', '-', function(){ h.remove(el, owner); }));
 				frame.appendChild(node);
 			}
 			this.place(node, area);
-			var c = node.querySelector(':scope > svg.ate-element-config');
-			if(c)
-			{
-				var W = parseFloat(node.getAttribute('width')) || 0;
-				c.setAttribute('x', Math.max(0, W - 64)); c.setAttribute('y', '28');
-				c.setAttribute('width', '28'); c.setAttribute('height', '28');
-			}
 			this.refreshLabels();
 		},
 
@@ -518,6 +561,17 @@
 			box.setAttribute('class', 'ate-app-frame');
 			frame.appendChild(box);
 
+			// Eingebettet (mit Gastgeber-Knoten) und kein Platzhalter: Minus unten links.
+			var owner = (message && message.getRequester) ? message.getRequester() : null;
+			var CONSTRUCT = 'http://www.auster-gmbh.de/2010/08/anttree-lib#Construct';
+			if(ctx && ctx.node && owner && owner.refreshChildren &&
+				!(mysom.currentObject.isSubObjectOf && mysom.currentObject.isSubObjectOf(CONSTRUCT)))
+				frame.appendChild(host.button('ate-element-remove', '-', function()
+				{
+					host.remove(mysom.currentObject, owner);
+				}));
+			host.corners(frame);
+
 			parent.appendChild(frame);
 
 			// App in App: die inneren bekommen je einen Platz in diesem Rahmen.
@@ -535,7 +589,7 @@
 			{
 				var area = host.slotArea(frame, children[i], i, children.length);
 				if(!host.canDraw(children[i]))
-					host.plain(frame, children[i], area);
+					host.plain(frame, children[i], area, mysom.currentObject);
 				else if(children[i].placeIn && children[i].isShown && children[i].isShown())
 					children[i].placeIn(area);
 				else
