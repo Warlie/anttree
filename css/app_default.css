@@ -202,3 +202,4 @@ svg.ate-editor-symbol-add { cursor: pointer; }
 .ate-editor-param, .ate-editor-return { cursor: crosshair; }
 .ate-editor-wire { stroke: #264e87; stroke-width: 2px; }
 .ate-editor-wire-draft { stroke-dasharray: 3 3; pointer-events: none; }
+.ate-editor-wires { pointer-events: none; }

@@ -944,6 +944,11 @@
 				line.setAttribute('x2', sym.x + sym.w / 2); line.setAttribute('y2', sym.y + sym.h / 2);
 				l.appendChild(line);
 			});
+			// Verdrahtung UEBER den Kaesten: hinter ihnen verschwand eine Linie zu einem
+			// Parameterpunkt oben im Kasten und schien aus der Mitte der Unterkante zu
+			// kommen — eine halbe Kastenbreite daneben (STW, 2026-11-29).
+			var wl = wireLayer(frame);
+			while(wl.firstChild) wl.removeChild(wl.firstChild);
 			wires.forEach(function(w)
 			{
 				var a = portPos(w.a), b = portPos(w.b);
@@ -951,8 +956,19 @@
 				line.setAttribute('class', 'ate-editor-wire');
 				line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
 				line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-				l.appendChild(line);
+				wl.appendChild(line);
 			});
+		};
+		var wireLayer = function(frame)
+		{
+			var w = frame.querySelector(':scope > g.ate-editor-wires');
+			if(!w)
+			{
+				w = document.createElementNS(host.SVG_NS, 'g');
+				w.setAttribute('class', 'ate-editor-wires');
+			}
+			frame.appendChild(w);   // immer zuoberst
+			return w;
 		};
 
 		// Lage eines Punkts im Rahmen
@@ -1014,7 +1030,7 @@
 			line.setAttribute('class', 'ate-editor-wire ate-editor-wire-draft');
 			line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
 			line.setAttribute('x2', a.x); line.setAttribute('y2', a.y);
-			linkLayer(frame).appendChild(line);
+			wireLayer(frame).appendChild(line);
 			var target = ev.target;
 			try { target.setPointerCapture(ev.pointerId); } catch(e) {}
 			var onMove = function(e2)
@@ -1161,6 +1177,7 @@
 				var start = pt.matrixTransform(m), ox = sym.x, oy = sym.y;
 				g.classList.add('ate-dragging');
 				g.parentNode.appendChild(g);   // nach vorn
+				wireLayer(frame);              // Verdrahtung bleibt darueber
 				try { g.setPointerCapture(ev.pointerId); } catch(e) {}
 				var onMove = function(e2)
 				{
@@ -1185,6 +1202,7 @@
 				g.addEventListener('pointercancel', onUp);
 			});
 			frame.appendChild(g);
+			wireLayer(frame);
 		};
 		me.editorSymbols = function(){ return symbols; };
 		me.editorWires = function(){ return wires; };
