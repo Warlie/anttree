@@ -141,6 +141,7 @@
 			};
 			put(frame.querySelector(':scope > svg.ate-element-config'), W - 64, 28);
 			put(frame.querySelector(':scope > svg.ate-element-remove'), 36, H - 64);
+			put(frame.querySelector(':scope > svg.ate-editor-add'), 36, 28);
 		},
 
 		// Ein kleiner runder Knopf (Plus oder Minus) in einem eigenen svg.
@@ -760,6 +761,63 @@
 	});
 
 	/*
+	*	ate:Editor (2026-11-29) — Seite fuer die Funktionalitaet, die spaeter ausgelagert
+	*	wird. Rahmen wie jede App, dazu ein Plus oben links; der Tipp zeigt ein Feld mit
+	*	den PEDL-Klassen im Netz (pedl:Object_Class getrennt von den uebrigen pedl:Class).
+	*	Eine Wahl meldet sich vorerst nur in der Konsole.
+	*/
+ 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
+	1,
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#App',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#Editor',
+	'ate:Editor',
+	'Editor for the functionality behind the apps; a plus shows the PEDL classes',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#App');
+
+	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
+	function(som)
+	{
+		var host = de.auster_gmbh.library.appHost;
+		host.behavior(som);
+		var me = som.currentObject;
+		var appActivate = me.onActivate;
+		var PEDL = 'http://www.auster-gmbh.de/2006/05/pedl-lib#';
+
+		var pedlClasses = function()
+		{
+			var S = new de.auster_gmbh.library.tools.SPARQLObject(de.auster_gmbh.semanticelement.semantic_web);
+			var objectClasses = S.getSubClasses(PEDL + 'Object_Class').toArray();
+			var all = S.getSubClasses(PEDL + 'Class').toArray();
+			var item = function(c)
+			{
+				var purpose = host.statements(c, 'elements_purpose')[0];
+				return { key: host.nameOf(c), label: host.labelOf(c),
+					purpose: purpose ? String(purpose.toString()) : host.nameOf(c),
+					pick: function(){ console.info('[Editor] PEDL-Klasse gewaehlt:', host.nameOf(c)); } };
+			};
+			var skip = [PEDL + 'Class', PEDL + 'Object_Class'];
+			return [
+				{ title: 'Object classes', items: objectClasses
+					.filter(function(c){ return skip.indexOf(host.nameOf(c)) < 0; }).map(item) },
+				{ title: 'Classes', items: all
+					.filter(function(c){ return skip.indexOf(host.nameOf(c)) < 0 && objectClasses.indexOf(c) < 0; }).map(item) }
+			];
+		};
+
+		me.onActivate = function(type, message)
+		{
+			appActivate.call(this, type, message);
+			var frame = me.frameNode();
+			if(!frame) return;
+			frame.appendChild(host.button('ate-editor-add', '+', function()
+			{
+				host.menu(frame, 'PEDL classes', pedlClasses(), 'No PEDL classes known.');
+			}));
+			host.corners(frame);
+		};
+	});
+
+	/*
 	*	Selbstauskunft der Elemente (2026-11-29, STW)
 	*
 	*	ate:i_am               was ein Element ist — ein Knoten im Baum visualisation_element
@@ -771,7 +829,8 @@
 	*	ate:visualisation_element
 	*	├─ ate:ve_app              alle Apps (STW: spaeter weiter auffaechern)
 	*	│  ├─ ate:ve_container     haelt andere Elemente           (ate:App)
-	*	│  └─ ate:ve_builder       baut, was an seine Stelle tritt (ate:Construct)
+	*	│  ├─ ate:ve_builder       baut, was an seine Stelle tritt (ate:Construct)
+	*	│  └─ ate:ve_editor        bearbeitet die Funktion dahinter (ate:Editor)
 	*	├─ ate:ve_process          Prozesse                        (ate:Process)
 	*	└─ ate:ve_environment      Umgebung, nicht eingebettet     (ate:Theme)
 	*
@@ -793,6 +852,8 @@
 			'holds and arranges other elements', ATE + 've_app');
 		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_builder', 'Builders',
 			'builds what takes its place', ATE + 've_app');
+		sw.createFullBagEntry(1, ATE + 've_app', ATE + 've_editor', 'Editors',
+			'edits the functionality behind the apps', ATE + 've_app');
 		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_process', 'Processes',
 			'hidden or visible process', ATE + 'visualisation_element');
 		sw.createFullBagEntry(1, ATE + 'visualisation_element', ATE + 've_environment', 'Environments',
@@ -4524,6 +4585,9 @@ helpvar.getNewBagEntryEvent  = function(event)
 
 		say('Construct', 'i_am', 've_builder');
 		tell('Construct', 'offers what can be placed here and takes the place of the chosen element');
+
+		say('Editor', 'i_am', 've_editor');
+		tell('Editor', 'edits the functionality behind the apps; shows the PEDL classes');
 
 		say('Process', 'i_am', 've_process');
 		// Probe fuer Quellen und Senken: ein Prozess nimmt ein SPARQL-Ergebnis und gibt eines.
