@@ -31,7 +31,8 @@ svg.ate-construct-plus {
 svg.ate-construct-plus .ate-construct-plus-disc,
 svg.ate-element-config .ate-construct-plus-disc,
 svg.ate-element-remove .ate-construct-plus-disc,
-svg.ate-editor-add .ate-construct-plus-disc {
+svg.ate-editor-add .ate-construct-plus-disc,
+svg.ate-editor-symbol-add .ate-construct-plus-disc {
 	fill: #ffffff;
 	stroke: #b9c14f;
 	stroke-width: 1.5;
@@ -41,7 +42,8 @@ svg.ate-editor-add .ate-construct-plus-disc {
 svg.ate-construct-plus .ate-construct-plus-sign,
 svg.ate-element-config .ate-construct-plus-sign,
 svg.ate-element-remove .ate-construct-plus-sign,
-svg.ate-editor-add .ate-construct-plus-sign {
+svg.ate-editor-add .ate-construct-plus-sign,
+svg.ate-editor-symbol-add .ate-construct-plus-sign {
 	fill: none;
 	stroke: #8a9230;
 	stroke-width: 3;
@@ -147,3 +149,30 @@ svg.ate-element-remove { cursor: pointer; }
 svg.ate-construct-choosing > svg.ate-element-remove { visibility: hidden; }
 svg.ate-editor-add { cursor: pointer; }
 svg.ate-construct-choosing > svg.ate-editor-add { visibility: hidden; }
+
+/* ate:Editor — Symbole der PEDL-Klassen */
+.ate-editor-symbol { cursor: grab; }
+.ate-editor-symbol.ate-dragging { cursor: grabbing; }
+.ate-editor-symbol-box {
+	fill: #ffffff;
+	stroke: #264e87;
+	stroke-width: 2px;
+}
+.ate-editor-symbol-label {
+	font: 13px sans-serif;
+	fill: #264e87;
+	pointer-events: none;
+}
+svg.ate-editor-symbol-add { cursor: pointer; }
+.ate-editor-symbol-info { visibility: hidden; pointer-events: none; }
+.ate-editor-symbol:hover .ate-editor-symbol-info { visibility: visible; }
+.ate-editor-symbol.ate-dragging .ate-editor-symbol-info { visibility: hidden; }
+.ate-editor-symbol-info-box {
+	font: 12px/1.35 sans-serif;
+	color: #33361a;
+	background: #ffffff;
+	border: 1px solid #b9c14f;
+	border-radius: 6px;
+	padding: 6px 8px;
+}
+.ate-editor-symbol-info-box b { display: block; }
