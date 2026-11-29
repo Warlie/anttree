@@ -259,6 +259,7 @@ de.auster_gmbh.library.tools.tripleElement.const.TEXT_ELEMENT = 3;
 */
 de.auster_gmbh.library.tools.xmlToTriple = function (node)
 {
+	this.node = node;   // Herkunft, damit triplesToGrid denselben Ast nicht zweimal ausbaut
 
 	let constants = de.auster_gmbh.library.tools.tripleElement.const;
 	var checkFirstElement = function(first_node)
@@ -470,8 +471,23 @@ de.auster_gmbh.library.tools.resolvePendingConnections = function() {
 	de.auster_gmbh.library.tools.pendingConnections = remaining;
 };
 
+/* Welche XML-Elemente schon fuer welches Objekt ausgebaut wurden (2026-11-29).
+ * Bei <p><Obj rdf:about="#x">…</Obj></p> laeuft der Ast zweimal: ueber den Unterbaum
+ * der Eigenschaft (Bag) und ueber den des Objekts (Graph). Ist es dasselbe Objekt (ein
+ * benanntes), standen alle Kinder doppelt in seinem Bag. Ein anonymes Objekt bekommt in
+ * jedem Durchgang eine eigene Instanz — die bleibt unberuehrt. */
+de.auster_gmbh.library.tools.builtFor = new WeakMap();
+
 de.auster_gmbh.library.tools.triplesToGrid = function (setOfTriple, parent)
 {
+	if(setOfTriple && setOfTriple.node && parent && typeof setOfTriple.node === 'object')
+	{
+		var built = de.auster_gmbh.library.tools.builtFor;
+		var seen = built.get(setOfTriple.node);
+		if(!seen) { seen = []; built.set(setOfTriple.node, seen); }
+		if(seen.indexOf(parent) >= 0) return;
+		seen.push(parent);
+	}
 	var subject = false;
 	
 	/* Delivers an anonym Element or a specific one */
