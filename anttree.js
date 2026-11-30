@@ -1030,6 +1030,23 @@
 			saveModel();
 			return sym;
 		};
+		// Parameter als eigener Kasten (STW, 2026-11-30): das Plus am Methodenkasten bietet
+		// die Parameter an; der gewaehlte haengt mit blauem Punkt oben an der Pipe. Er traegt
+		// den Parameterknoten des Exemplars (garden#make_1.path) — je Verbindung ein Knoten.
+		var placeParam = function(method, index, at)
+		{
+			var have = symbols.filter(function(x){ return x.kind === 'param' && x.parent === method && x.index === index; })[0];
+			if(have) return have;
+			var k = symbols.filter(function(x){ return x.kind === 'param' && x.parent === method; }).length;
+			var sym = { kind: 'param', parent: method, index: index, p: paramsOf(method.fn)[index],
+				pinst: [method.pinst[index]],
+				x: at ? at.x : method.x + (method.w || 140) + 40 + k * 130, y: at ? at.y : method.y };
+			symbols.push(sym);
+			draw(sym);
+			drawLinks();
+			saveModel();
+			return sym;
+		};
 
 		var linkLayer = function(frame)
 		{
@@ -1105,12 +1122,7 @@
 		var portPos = function(p)
 		{
 			var s = p.sym;
-			if(p.port === 'param')
-			{
-				var n = paramsOf(s.fn).length;
-				return { x: s.x + s.w * (p.index + 1) / (n + 1), y: s.y };
-			}
-			if(p.port === 'in') return { x: s.x + s.w / 2, y: s.y };
+			if(p.port === 'param' || p.port === 'in' || p.port === 'call') return { x: s.x + s.w / 2, y: s.y };
 			return { x: s.x + s.w / 2, y: s.y + s.h };   // return, out
 		};
 
@@ -1264,8 +1276,8 @@
 		// Kasten entfernen: Leitungen daran kappen; eine Klasse nimmt ihre Methoden mit
 		var removeSymbol = function(sym)
 		{
-			if(sym.kind === 'class')
-				symbols.filter(function(x){ return x.parent === sym; }).forEach(removeSymbol);
+			// eine Klasse nimmt ihre Methoden mit, eine Methode ihre Parameterkaesten
+			symbols.filter(function(x){ return x.parent === sym; }).forEach(removeSymbol);
 			wires.filter(function(w){ return w.a.sym === sym || w.b.sym === sym; }).forEach(removeWire);
 			if(sym.__g && sym.__g.parentNode) sym.__g.parentNode.removeChild(sym.__g);
 			var i = symbols.indexOf(sym); if(i >= 0) symbols.splice(i, 1);
@@ -1344,17 +1356,20 @@
 			var frame = me.frameNode();
 			if(!frame) return;
 			var NS = host.SVG_NS;
-			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.fn;
-			var keyObj  = sym.kind === 'method' ? sym.inst : subject;   // Schluessel fuer Layout
+			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.kind === 'param' ? sym.p : sym.fn;
+			// Schluessel fuer Layout: Exemplar bzw. Parameterknoten, sonst die Klasse/Pipe
+			var keyObj  = sym.kind === 'method' ? sym.inst : sym.kind === 'param' ? sym.pinst[0] : subject;
 			var params  = sym.kind === 'method' ? paramsOf(sym.fn) : [];
+			var paramLabel = sym.kind === 'param' ? host.labelOf(sym.p).split('.').pop() : '';
 			var pipeLabel = sym.kind === 'pipe' ? 'pipe · ' + host.nameOf(sym.obj).split('#').pop()
 				+ ((sym.conv || []).length ? ' · ' + sym.conv.map(function(c){ return host.labelOf(c.cls); }).join(', ') : '') : '';
-			var W = sym.w = sym.kind === 'class' ? 140 : sym.kind === 'pipe' ? Math.max(110, 7 * pipeLabel.length + 20)
-				: Math.max(140, 24 * (params.length + 1));
-			var H = sym.h = sym.kind === 'pipe' ? 34 : 40;
+			var W = sym.w = sym.kind === 'class' || sym.kind === 'method' ? 140
+				: sym.kind === 'pipe' ? Math.max(110, 7 * pipeLabel.length + 20)
+				: Math.max(90, 8 * paramLabel.length + 24);
+			var H = sym.h = sym.kind === 'pipe' || sym.kind === 'param' ? 34 : 40;
 
 			var g = document.createElementNS(NS, 'g');
-			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + sym.kind);
+			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + (sym.kind === 'param' ? 'parameter' : sym.kind));
 			g.setAttribute('data-class', host.nameOf(keyObj));
 			if(sym.kind === 'method') g.setAttribute('data-fn', host.nameOf(sym.fn));
 			// Lage nur im CSS (Layout), nicht am Element — das Dokument kennt keine Positionen
@@ -1376,13 +1391,16 @@
 			text.setAttribute('x', W / 2); text.setAttribute('y', H / 2);
 			text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
 			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop()
-				: sym.kind === 'pipe' ? pipeLabel : host.labelOf(subject);
+				: sym.kind === 'pipe' ? pipeLabel : sym.kind === 'param' ? paramLabel : host.labelOf(subject);
 			g.appendChild(text);
 
 			var describe = commentOf(subject) || host.nameOf(subject);
 			if(sym.kind === 'method')
 				describe = (params.length ? 'parameters: ' + params.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ')
 					: 'no parameters') + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
+			if(sym.kind === 'param')
+				describe = 'parameter of ' + host.nameOf(sym.parent.inst).split('#').pop()
+					+ ' — blue point: from a pipe (out)' + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
 			if(sym.kind === 'pipe')
 				describe = 'distributor: green in (returns), blue out (parameters)' + ((sym.conv || []).length
 					? '; converts ' + sym.conv.map(function(c){ return host.labelOf(typeOf(c.cls, DOMAIN)) + ' → ' + host.labelOf(typeOf(c.cls, RANGE)); }).join(', ') : '');
@@ -1429,15 +1447,33 @@
 				pplus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
 				g.appendChild(pplus);
 			}
+			else if(sym.kind === 'param')
+			{
+				// blauer Punkt oben: hier haengt der Ausgang einer Pipe an
+				g.appendChild(portDot('ate-editor-param', 'param', 0, W / 2, 0, paramLabel, sym, frame));
+			}
 			else
 			{
-				// oben ein Punkt je Parameter, unten ein Punkt fuer die Rueckgabe — zum Verbinden ziehen
-				params.forEach(function(p, i)
-				{
-					g.appendChild(portDot('ate-editor-param', 'param', i,
-						W * (i + 1) / (params.length + 1), 0, host.labelOf(p), sym, frame));
-				});
+				// Methode: roter Punkt oben, unten die Rueckgabe — zum Verbinden ziehen.
+				// Die Parameter kommen ueber das Plus als eigene Kaesten.
+				g.appendChild(portDot('ate-editor-call', 'call', 0, W / 2, 0, 'call', sym, frame));
 				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'return', sym, frame));
+				var mplus = host.button('ate-editor-symbol-add', '+', function()
+				{
+					var items = params.map(function(p, i)
+					{
+						var shown = symbols.some(function(x){ return x.kind === 'param' && x.parent === sym && x.index === i; });
+						return { key: host.nameOf(p), label: host.labelOf(p).split('.').pop(),
+							purpose: shown ? 'shown' : (commentOf(p) || ''),
+							pick: function(){ placeParam(sym, i); } };
+					});
+					host.menu(frame, 'Parameters of ' + host.labelOf(sym.fn).split('.').pop(),
+						[{ title: 'Parameters', items: items, empty: 'no parameters' }]);
+				});
+				mplus.setAttribute('x', W - 10); mplus.setAttribute('y', -10);
+				mplus.setAttribute('width', '20'); mplus.setAttribute('height', '20');
+				mplus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+				g.appendChild(mplus);
 			}
 
 			// Minus unten links: Kasten entfernen
@@ -1577,7 +1613,8 @@
 		// Was im Editor steht (Klassen, Exemplare, Pipes, Leitungen) — Bedeutung, nicht
 		// Aussehen. Bis der Modus trace ins Dokument schreibt, in localStorage gehalten.
 		var MODEL = function(){ return 'anttree.model.' + me.getName(); };
-		var keyOf = function(sym){ return host.nameOf(sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.inst); };
+		var keyOf = function(sym){ return host.nameOf(sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj
+			: sym.kind === 'param' ? sym.pinst[0] : sym.inst); };
 		var restoring = false;
 		var saveModel = function()
 		{
@@ -1589,6 +1626,8 @@
 					{ return { pipe: keyOf(x), list: x.conv.map(function(c){ return { cls: host.nameOf(c.cls), inst: host.nameOf(c.inst) }; }) }; }),
 				methods: symbols.filter(function(x){ return x.kind === 'method'; }).map(function(x)
 					{ return { inst: keyOf(x), fn: host.nameOf(x.fn), cls: keyOf(x.parent) }; }),
+				params:  symbols.filter(function(x){ return x.kind === 'param'; }).map(function(x)
+					{ return { key: keyOf(x), method: keyOf(x.parent), index: x.index }; }),
 				wires:   wires.map(function(w)
 					{ return { a: { key: keyOf(w.a.sym), port: w.a.port, index: w.a.index },
 					           b: { key: keyOf(w.b.sym), port: w.b.port, index: w.b.index }, event: w.event }; })
@@ -1635,10 +1674,22 @@
 				if(!fn || !parent) { console.warn('[Editor] Methode nicht wiederherstellbar:', m.inst); return; }
 				bykey[m.inst] = placeMethod(parent, fn, m.inst);
 			});
+			(model.params || []).forEach(function(pm)
+			{
+				if(bykey[pm.key] || !bykey[pm.method]) return;
+				bykey[pm.key] = placeParam(bykey[pm.method], pm.index);
+			});
 			(model.wires || []).forEach(function(w)
 			{
 				var a = bykey[w.a.key], b = bykey[w.b.key];
 				if(!a || !b) return;
+				// alter Stand (bis 2026-11-30): die Leitung endete an einem Punkt auf dem
+				// Methodenkasten — jetzt am Parameterkasten
+				if(w.b.port === 'param' && b.kind === 'method')
+				{
+					b = placeParam(b, w.b.index || 0);
+					w = { a: w.a, b: { key: keyOf(b), port: 'param', index: 0 }, event: w.event };
+				}
 				connect({ sym: a, port: w.a.port, index: w.a.index }, { sym: b, port: w.b.port, index: w.b.index });
 				if(w.event && w.a.port === 'return')
 				{
@@ -1719,7 +1770,7 @@
 					paramsOf(m.fn).forEach(function(p, i)
 					{
 						var pt = tag(host.nameOf(p));
-						var outs = wires.filter(function(w){ return w.b.sym === m && w.b.port === 'param' && w.b.index === i; });
+						var outs = wires.filter(function(w){ return w.b.port === 'param' && w.b.sym.parent === m && w.b.sym.index === i; });
 						var about = ' rdf:about="' + esc(host.nameOf(m.pinst[i])) + '"';
 						if(!outs.length) { lines.push('      <' + pt + about + '/>'); return; }
 						lines.push('      <' + pt + about + '>');
