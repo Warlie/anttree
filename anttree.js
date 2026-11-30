@@ -1422,10 +1422,10 @@
 			var paramLabel = sym.kind === 'param' ? host.labelOf(sym.p).split('.').pop() : '';
 			var pipeLabel = sym.kind === 'pipe' ? 'pipe · ' + host.nameOf(sym.obj).split('#').pop()
 				+ ((sym.conv || []).length ? ' · ' + sym.conv.map(function(c){ return host.labelOf(c.cls); }).join(', ') : '') : '';
-			var W = sym.w = sym.kind === 'class' || sym.kind === 'method' ? 140 : sym.kind === 'fitting' ? 110
+			var W = sym.w = sym.kind === 'class' || sym.kind === 'method' ? 140 : sym.kind === 'fitting' ? 36
 				: sym.kind === 'pipe' ? Math.max(110, 7 * pipeLabel.length + 20)
 				: Math.max(90, 8 * paramLabel.length + 24);
-			var H = sym.h = sym.kind === 'pipe' || sym.kind === 'param' ? 34 : 40;
+			var H = sym.h = sym.kind === 'fitting' ? 36 : sym.kind === 'pipe' || sym.kind === 'param' ? 34 : 40;
 
 			var g = document.createElementNS(NS, 'g');
 			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + (sym.kind === 'param' ? 'parameter' : sym.kind));
@@ -1441,17 +1441,25 @@
 			move();
 			g.__sym = sym;
 
-			var box = document.createElementNS(NS, 'rect');
+			// Das Fitting ist rund (STW): es hat keinen Namen, nur Eingang und Ausgang
+			var box = document.createElementNS(NS, sym.kind === 'fitting' ? 'circle' : 'rect');
 			box.setAttribute('class', 'ate-editor-symbol-box');
-			box.setAttribute('width', W); box.setAttribute('height', H); box.setAttribute('rx', '8');
+			if(sym.kind === 'fitting')
+			{
+				box.setAttribute('cx', W / 2); box.setAttribute('cy', H / 2); box.setAttribute('r', W / 2);
+			}
+			else
+			{
+				box.setAttribute('width', W); box.setAttribute('height', H); box.setAttribute('rx', '8');
+			}
 			g.appendChild(box);
-			var title = sym.kind === 'fitting' ? 'fitting' : host.labelOf(subject);
+			var title = sym.kind === 'fitting' ? 'fitting' : host.labelOf(subject);   // Hover; im Kreis steht nichts
 			var text = document.createElementNS(NS, 'text');
 			text.setAttribute('class', 'ate-editor-symbol-label');
 			text.setAttribute('x', W / 2); text.setAttribute('y', H / 2);
 			text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
 			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop()
-				: sym.kind === 'pipe' ? pipeLabel : sym.kind === 'param' ? paramLabel : title;
+				: sym.kind === 'pipe' ? pipeLabel : sym.kind === 'param' ? paramLabel : sym.kind === 'fitting' ? '' : title;
 			g.appendChild(text);
 
 			var describe = sym.kind === 'fitting' ? 'connects ' + keyOf(sym.from).split('#').pop() + ' → '
@@ -1548,7 +1556,8 @@
 
 			// Minus unten links: Kasten entfernen
 			var minus = host.button('ate-editor-symbol-remove', '-', function(){ removeSymbol(sym); });
-			minus.setAttribute('x', -10); minus.setAttribute('y', H - 10);
+			if(sym.kind === 'fitting') { minus.setAttribute('x', -24); minus.setAttribute('y', H / 2 - 10); }   // neben dem Kreis
+			else { minus.setAttribute('x', -10); minus.setAttribute('y', H - 10); }
 			minus.setAttribute('width', '20'); minus.setAttribute('height', '20');
 			minus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
 			g.appendChild(minus);
