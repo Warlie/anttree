@@ -222,8 +222,9 @@ svg.ate-editor-symbol-remove { cursor: pointer; }
 .ate-editor-wire-hit:hover { stroke: rgba(38, 78, 135, 0.15); }
 .ate-editor-wire-event { font: 11px sans-serif; fill: #3fa34d; pointer-events: none; }
 
-/* Editor: Parameter als eigener Kasten (blau oben), Methode mit rotem Punkt oben */
+/* Editor: Parameter als eigener Kasten (blau oben, wie der Ausgang der Pipe),
+   Rueckgabe der Methode unten gruen (wie der Eingang der Pipe) — nur zum Verbinden */
 .ate-editor-parameter .ate-editor-symbol-box { stroke: #2f6fd0; }
 .ate-editor-parameter .ate-editor-symbol-label { fill: #264e87; }
 circle.ate-editor-param { fill: #2f6fd0; stroke: #ffffff; stroke-width: 2px; }
-circle.ate-editor-call  { fill: #d0362f; stroke: #ffffff; stroke-width: 2px; cursor: crosshair; }
+circle.ate-editor-return { fill: #3fa34d; stroke: #ffffff; stroke-width: 2px; }

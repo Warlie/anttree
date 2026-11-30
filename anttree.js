@@ -1122,7 +1122,7 @@
 		var portPos = function(p)
 		{
 			var s = p.sym;
-			if(p.port === 'param' || p.port === 'in' || p.port === 'call') return { x: s.x + s.w / 2, y: s.y };
+			if(p.port === 'param' || p.port === 'in') return { x: s.x + s.w / 2, y: s.y };
 			return { x: s.x + s.w / 2, y: s.y + s.h };   // return, out
 		};
 
@@ -1454,9 +1454,8 @@
 			}
 			else
 			{
-				// Methode: roter Punkt oben, unten die Rueckgabe — zum Verbinden ziehen.
-				// Die Parameter kommen ueber das Plus als eigene Kaesten.
-				g.appendChild(portDot('ate-editor-call', 'call', 0, W / 2, 0, 'call', sym, frame));
+				// Methode: unten die Rueckgabe (gruen wie der Eingang der Pipe) — zum Verbinden
+				// ziehen. Die Parameter kommen ueber das Plus als eigene Kaesten (blau).
 				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'return', sym, frame));
 				var mplus = host.button('ate-editor-symbol-add', '+', function()
 				{
