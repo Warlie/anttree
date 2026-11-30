@@ -769,6 +769,11 @@
 		// als ate:i_* (grafische Struktur): hier geht es darum, welche Daten wohin duerfen.
 		sw.createFullBagEntry(1, PROPERTY, P + 'fm_in',  'pedl:fm_in',  'formal method: what goes in',  PROPERTY);
 		sw.createFullBagEntry(1, PROPERTY, P + 'fm_out', 'pedl:fm_out', 'formal method: what comes out', PROPERTY);
+		// Range rdfs:Resource (STW, 2026-11-30): ein Datentyp (xs:string), eine Klasse
+		// (ate:SPARQLResult) — oder owl:Nothing, die leere Klasse: "es kommt nichts".
+		// Fehlt fm_out, hat niemand etwas gesagt; owl:Nothing ist eine Aussage.
+		sw.setIDGraph(P + 'fm_in',  'http://www.w3.org/2000/01/rdf-schema#range', 'http://www.w3.org/2000/01/rdf-schema#Resource');
+		sw.setIDGraph(P + 'fm_out', 'http://www.w3.org/2000/01/rdf-schema#range', 'http://www.w3.org/2000/01/rdf-schema#Resource');
 
 		var DC = 'http://purl.org/dc/terms/#';            // so wie full_URI() es zusammensetzt
 		var DESC = 'http://www.trscript.de/2026/pedl-desc#';

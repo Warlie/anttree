@@ -1137,6 +1137,7 @@
 			if(pair(a, b, 'return', 'in') || pair(b, a, 'return', 'in'))
 			{
 				src = a.port === 'return' ? a : b; pipe = a.port === 'in' ? a : b;
+				if(returnsNothing(src.sym.fn)) return false;   // auch nicht aus einem alten Stand
 				if(wires.some(function(w){ return w.a.sym === src.sym && w.b.sym === pipe.sym; })) return false;
 				var w = { a: src, b: pipe, event: 'onFinish' };
 				wires.push(w);
@@ -1219,6 +1220,14 @@
 				if(e && e.length && e[0].successor) return e[0].successor;
 			}
 			return null;
+		};
+		// fm_out owl:Nothing: es kommt ausdruecklich nichts heraus — dann gibt es keinen
+		// Rueckgabepunkt, an den eine Pipe gehaengt werden koennte (STW: erste Fehlervermeidung)
+		var NOTHING = 'http://www.w3.org/2002/07/owl#Nothing';
+		var returnsNothing = function(fn)
+		{
+			var t = fn && typeOf(fn, FM_OUT);
+			return !!t && host.nameOf(t) === NOTHING;
 		};
 		var converters = function()
 		{
@@ -1398,8 +1407,11 @@
 			if(sym.kind === 'method')
 				describe = (params.length ? 'parameters: ' + params.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ')
 					: 'no parameters') + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
+			var fmType = function(prop){ var t = typeOf(subject, prop); return t ? host.labelOf(t) : ''; };
+			if(sym.kind === 'method' && fmType(FM_OUT))
+				describe = 'gives ' + fmType(FM_OUT) + ' — ' + describe;
 			if(sym.kind === 'param')
-				describe = 'parameter of ' + host.nameOf(sym.parent.inst).split('#').pop()
+				describe = (fmType(FM_IN) ? 'takes ' + fmType(FM_IN) + ' — ' : '') + 'parameter of ' + host.nameOf(sym.parent.inst).split('#').pop()
 					+ ' — blue point: from a pipe (out)' + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
 			if(sym.kind === 'pipe')
 				describe = 'distributor: green in (returns), blue out (parameters)' + ((sym.conv || []).length
@@ -1456,7 +1468,8 @@
 			{
 				// Methode: unten die Rueckgabe (gruen wie der Eingang der Pipe) — zum Verbinden
 				// ziehen. Die Parameter kommen ueber das Plus als eigene Kaesten (blau).
-				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'return', sym, frame));
+				if(!returnsNothing(sym.fn))
+					g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'return', sym, frame));
 				var mplus = host.button('ate-editor-symbol-add', '+', function()
 				{
 					var items = params.map(function(p, i)
@@ -3023,6 +3036,12 @@
 	'http://www.w3.org/2006/05/pedl-lib#datatype',
 	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQLResult' );
 
+	// Formal (2026-11-30): was herauskommt — pedl:datatype bleibt daneben stehen
+	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.request',
+	'http://www.w3.org/2006/05/pedl-lib#fm_out',
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQLResult' );
+
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
 	function(som)
 	{
@@ -3044,6 +3063,13 @@
 	'ate:SPARQL.request.statement',
 	'',
 	'http://www.w3.org/2006/05/pedl-lib#object_parameter');
+
+	// Formal (2026-11-30): was hineingeht — der Abfragetext (wie rdf:datatype xsd:string
+	// im taxonomischen Thema)
+	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.request.statement',
+	'http://www.w3.org/2006/05/pedl-lib#fm_in',
+	'http://www.w3.org/2001/XMLSchema#string' );
 
 	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
 	function(som)
