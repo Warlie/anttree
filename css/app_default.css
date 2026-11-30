@@ -228,3 +228,7 @@ svg.ate-editor-symbol-remove { cursor: pointer; }
 .ate-editor-parameter .ate-editor-symbol-label { fill: #264e87; }
 circle.ate-editor-param { fill: #2f6fd0; stroke: #ffffff; stroke-width: 2px; }
 circle.ate-editor-return { fill: #3fa34d; stroke: #ffffff; stroke-width: 2px; }
+
+/* Editor: Fitting, dessen beide Seiten Verschiedenes wollen — "≠" im Kreis, innen rot */
+.ate-editor-fitting-mismatch .ate-editor-symbol-box { fill: #e5534b; }
+.ate-editor-fitting-mark { font: bold 20px sans-serif; fill: #ffffff; pointer-events: none; }

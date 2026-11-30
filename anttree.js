@@ -1061,10 +1061,95 @@
 			}
 			return l;
 		};
+		/*
+		*	fm am Fitting (STW, 2026-11-30): bei Erstellung und jeder Aenderung gerechnet,
+		*	nicht zur Laufzeit. fm_in = was aus Pipe A kommt (Typ der Quelle, vorwaerts durch
+		*	die Wandler von A), fm_out = was Pipe B erwartet (fm_in ihrer Senken, rueckwaerts
+		*	durch die Wandler von B). Verschieden -> das Fitting ist innen rot und traegt ein
+		*	"≠" — direkt liessen sich die beiden nicht verbinden, ueber das Fitting schon,
+		*	aber sichtbar. So wird die Struktur debugbar. Ein Fitting stromab traegt zu den
+		*	Anforderungen einer Pipe nichts bei: dort ist ein Unterschied ja erlaubt.
+		*	Fehlt ein fm, wird nicht geprueft (keine Aussage); rdfs:Resource passt zu allem.
+		*	Mehrere Senken mit Verschiedenem: der Cast (eingeschraenktester Typ) ist offen.
+		*/
+		var RESOURCE = 'http://www.w3.org/2000/01/rdf-schema#Resource';
+		var tname = function(t){ return t ? host.nameOf(t) : null; };
+		var outType = function(P, depth)
+		{
+			if((depth || 0) > 50) return null;
+			var t = null;
+			wires.forEach(function(w)
+			{
+				if(t || w.b.sym !== P || w.b.port !== 'in') return;
+				var src = w.a.sym;
+				t = src.kind === 'fitting' ? outType(src.from, (depth || 0) + 1)
+					: src.fn ? tname(typeOf(src.fn, FM_OUT)) : null;
+			});
+			(P.conv || []).forEach(function(c)
+			{
+				var from = tname(typeOf(c.cls, DOMAIN)), to = tname(typeOf(c.cls, RANGE));
+				if(!t || t === from || from === RESOURCE) t = to || t;
+			});
+			return t;
+		};
+		var needsOf = function(P)
+		{
+			var out = [];
+			wires.forEach(function(w)
+			{
+				if(w.a.sym !== P || w.a.port !== 'out' || w.b.sym.kind !== 'param') return;
+				var t = tname(typeOf(w.b.sym.p, FM_IN));
+				(P.conv || []).slice().reverse().forEach(function(c)
+				{
+					if(t && t === tname(typeOf(c.cls, RANGE))) t = tname(typeOf(c.cls, DOMAIN));
+				});
+				if(t && t !== RESOURCE && out.indexOf(t) < 0) out.push(t);
+			});
+			return out;
+		};
+		var short = function(u){ return u ? u.split('#').pop() : '?'; };
+		var fitEdge = function(f, prop, key, uri)
+		{
+			if(f[key] === uri) return;
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			if(f[key + 'Obj']) cutEdge(f.obj, prop, f[key + 'Obj']);
+			f[key] = uri; f[key + 'Obj'] = null;
+			if(!uri) return;
+			try { f[key + 'Obj'] = sw.getObjByRepresentationObj(uri); } catch(e) { return; }
+			edge(f.obj, prop, f[key + 'Obj']);
+		};
+		var updateFittings = function()
+		{
+			symbols.forEach(function(f)
+			{
+				if(f.kind !== 'fitting') return;
+				var fin = outType(f.from), needs = needsOf(f.to), why = '';
+				if(needs.length > 1)
+					why = 'several requirements behind ' + short(keyOf(f.to)) + ': ' + needs.map(short).join(', ') + ' (cast open)';
+				else if(fin && fin !== RESOURCE && needs.length && needs[0] !== fin)
+					why = 'gives ' + short(fin) + ', ' + short(keyOf(f.to)) + ' expects ' + short(needs[0]);
+				fitEdge(f, FM_IN, 'fmIn', fin);
+				fitEdge(f, FM_OUT, 'fmOut', needs.length === 1 ? needs[0] : null);
+				f.mismatch = why;
+				if(!f.__g) return;
+				f.__g.classList.toggle('ate-editor-fitting-mismatch', !!why);
+				var mark = f.__g.querySelector(':scope > text.ate-editor-fitting-mark');
+				if(mark) mark.textContent = why ? '≠' : '';
+				var tip = f.__g.querySelector(':scope > title');
+				if(tip) tip.textContent = 'fitting — ' + short(keyOf(f.from)) + ' → ' + short(keyOf(f.to))
+					+ ' — in: ' + short(fin) + ', out: ' + (needs.length ? needs.map(short).join(', ') : '?')
+					+ (why ? ' — ≠ ' + why : '');
+				var info = f.__g.querySelector('.ate-editor-symbol-info-box span');
+				if(info) info.textContent = 'in: ' + short(fin) + ', out: ' + (needs.length ? needs.map(short).join(', ') : '?')
+					+ (why ? ' — ≠ ' + why : ' — 1:1, blue in, green out');
+			});
+		};
+
 		var drawLinks = function()
 		{
 			var frame = me.frameNode();
 			if(!frame) return;
+			updateFittings();
 			var l = linkLayer(frame);
 			while(l.firstChild) l.removeChild(l.firstChild);
 			symbols.forEach(function(sym)
@@ -1522,6 +1607,12 @@
 			}
 			else if(sym.kind === 'fitting')
 			{
+				// Zeichen fuer "die Anforderungen passen nicht" — die Form traegt, die Farbe verstaerkt
+				var mark = document.createElementNS(NS, 'text');
+				mark.setAttribute('class', 'ate-editor-fitting-mark');
+				mark.setAttribute('x', W / 2); mark.setAttribute('y', H / 2);
+				mark.setAttribute('text-anchor', 'middle'); mark.setAttribute('dominant-baseline', 'central');
+				g.appendChild(mark);
 				g.appendChild(portDot('ate-editor-param', 'param', 0, W / 2, 0, 'in (from ' + keyOf(sym.from).split('#').pop() + ')', sym, frame));
 				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'out (to ' + keyOf(sym.to).split('#').pop() + ')', sym, frame));
 			}
@@ -1888,6 +1979,9 @@
 			{
 				var out = wires.filter(function(w){ return w.a.sym === f; })[0];
 				lines.push('  <pedl:fitting>');
+				if(f.fmIn)  lines.push('    <pedl:fm_in rdf:resource="' + esc(f.fmIn) + '"/>');
+				if(f.fmOut) lines.push('    <pedl:fm_out rdf:resource="' + esc(f.fmOut) + '"/>');
+				if(f.mismatch) lines.push('    <!-- ≠ ' + esc(f.mismatch).replace(/--/g, '- -') + ' -->');
 				lines.push('    <pedl:pipe_out rdf:resource="' + esc(keyOf(f.from)) + '"/>');
 				lines.push('    <pedl:pipe_in pedl:event="' + esc(out && out.event || 'onFinish') + '" rdf:resource="' + esc(keyOf(f.to)) + '"/>');
 				lines.push('  </pedl:fitting>');
