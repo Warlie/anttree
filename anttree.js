@@ -884,7 +884,7 @@
 					purpose: purpose ? String(purpose.toString()) : host.nameOf(c),
 					pick: function(){ place(c); } };
 			};
-			var skip = [PEDL + 'Class', PEDL + 'Object_Class'];
+			var skip = [PEDL + 'Class', PEDL + 'Object_Class', PEDL + 'fitting'];   // Fitting entsteht von selbst
 			return [
 				{ title: 'Object classes', items: objectClasses
 					.filter(function(c){ return skip.indexOf(host.nameOf(c)) < 0; }).map(item) },
@@ -982,6 +982,7 @@
 		};
 
 		var PIPE = PEDL + 'pipe';
+		var FITTING = PEDL + 'fitting';
 		var wires = [];   // {a:{sym,port,index}, b:{sym,port,index}} — Rueckgabe->Pipe, Pipe->Parameter
 		var place = function(c)
 		{
@@ -1130,10 +1131,52 @@
 		// Im Netz: Quelle pipe_in Pipe, Empfaenger pipe_out Pipe (so meldet die Pipe in
 		// pedl.js ihre Ausgaenge an). An einem Punkt duerfen beliebig viele haengen.
 		var PIPE_IN = PEDL + 'pipe_in', PIPE_OUT = PEDL + 'pipe_out';
+		// Fitting (STW, 2026-11-30): Pipe an Pipe setzen legt es selbst an — anonym, 1:1,
+		// ein Eingang (blau oben, aus Pipe A) und ein Ausgang (gruen unten, in Pipe B).
+		// Es heisst nach seinen beiden Pipes; einen eigenen Namen braucht es nicht.
+		var reaches = function(from, target)
+		{
+			// laeuft ueber Fittings stromabwaerts: kommt man von "from" zu "target"?
+			var seen = [], todo = [from];
+			while(todo.length)
+			{
+				var p = todo.pop();
+				if(p === target) return true;
+				if(seen.indexOf(p) >= 0) continue;
+				seen.push(p);
+				symbols.forEach(function(x){ if(x.kind === 'fitting' && x.from === p) todo.push(x.to); });
+			}
+			return false;
+		};
+		var makeFitting = function(A, B, event)
+		{
+			if(!A || !B || A === B) return null;
+			if(symbols.some(function(x){ return x.kind === 'fitting' && x.from === A && x.to === B; })) return null;
+			if(reaches(B, A)) { console.warn('[Editor] Kreis:', keyOf(B), 'fuehrt schon zu', keyOf(A)); return null; }
+			var sw = de.auster_gmbh.semanticelement.semantic_web;
+			var obj = sw.getObjecttoClazz(FITTING);   // anonym — kein rdf:about
+			var f = { kind: 'fitting', from: A, to: B, obj: obj, inst: obj, pinst: [obj],
+				x: Math.round((A.x + B.x) / 2), y: Math.round(Math.max(A.y, B.y) + 60) };
+			symbols.push(f);
+			draw(f);
+			wires.push({ a: { sym: A, port: 'out', index: 0 }, b: { sym: f, port: 'param', index: 0 } });
+			edge(obj, PIPE_OUT, A.obj);
+			var w = { a: { sym: f, port: 'return', index: 0 }, b: { sym: B, port: 'in', index: 0 }, event: event || 'onFinish' };
+			wires.push(w);
+			w.graph = edge(obj, PIPE_IN, B.obj);
+			if(w.graph) try { sw.setGraphLiteralObj(w.graph, EVENT, w.event); } catch(e) {}
+			drawLinks();
+			saveModel();
+			return f;
+		};
 		var connect = function(a, b)
 		{
 			var pair = function(x, y, px, py) { return x.port === px && y.port === py; };
 			var src, pipe, dst;
+			// ein Fitting hat seine beiden Leitungen von Geburt an — mehr nimmt es nicht
+			if(a.sym.kind === 'fitting' || b.sym.kind === 'fitting') return false;
+			if(pair(a, b, 'out', 'in') || pair(b, a, 'out', 'in'))
+				return !!makeFitting(a.port === 'out' ? a.sym : b.sym, a.port === 'in' ? a.sym : b.sym);
 			if(pair(a, b, 'return', 'in') || pair(b, a, 'return', 'in'))
 			{
 				src = a.port === 'return' ? a : b; pipe = a.port === 'in' ? a : b;
@@ -1201,7 +1244,11 @@
 				}) });
 			groups.push({ title: 'Connection', items: [{ key: 'remove', label: 'Remove connection',
 				purpose: keyOf(w.a.sym).split('#').pop() + ' → ' + keyOf(w.b.sym).split('#').pop(),
-				pick: function(){ removeWire(w); } }] });
+				pick: function()
+				{
+					var f = w.a.sym.kind === 'fitting' ? w.a.sym : w.b.sym.kind === 'fitting' ? w.b.sym : null;
+					if(f) removeSymbol(f); else removeWire(w);   // halbes Fitting gibt es nicht
+				} }] });
 			host.menu(frame, 'Connection', groups, '');
 		};
 		// Wandler/Filter in der Pipe (wie <pedl:pipe><ate:SPARQL_to_CSV/></pedl:pipe> im
@@ -1286,7 +1333,8 @@
 		var removeSymbol = function(sym)
 		{
 			// eine Klasse nimmt ihre Methoden mit, eine Methode ihre Parameterkaesten
-			symbols.filter(function(x){ return x.parent === sym; }).forEach(removeSymbol);
+			// eine Pipe nimmt ihre Fittings mit
+			symbols.filter(function(x){ return x.parent === sym || x.from === sym || x.to === sym; }).forEach(removeSymbol);
 			wires.filter(function(w){ return w.a.sym === sym || w.b.sym === sym; }).forEach(removeWire);
 			if(sym.__g && sym.__g.parentNode) sym.__g.parentNode.removeChild(sym.__g);
 			var i = symbols.indexOf(sym); if(i >= 0) symbols.splice(i, 1);
@@ -1365,28 +1413,30 @@
 			var frame = me.frameNode();
 			if(!frame) return;
 			var NS = host.SVG_NS;
-			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj : sym.kind === 'param' ? sym.p : sym.fn;
-			// Schluessel fuer Layout: Exemplar bzw. Parameterknoten, sonst die Klasse/Pipe
-			var keyObj  = sym.kind === 'method' ? sym.inst : sym.kind === 'param' ? sym.pinst[0] : subject;
+			var subject = sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' || sym.kind === 'fitting' ? sym.obj
+				: sym.kind === 'param' ? sym.p : sym.fn;
+			// Schluessel fuer Layout und data-class: Exemplar bzw. Parameterknoten, sonst die
+			// Klasse/Pipe — beim Fitting aus seinen beiden Pipes
+			var key = keyOf(sym);
 			var params  = sym.kind === 'method' ? paramsOf(sym.fn) : [];
 			var paramLabel = sym.kind === 'param' ? host.labelOf(sym.p).split('.').pop() : '';
 			var pipeLabel = sym.kind === 'pipe' ? 'pipe · ' + host.nameOf(sym.obj).split('#').pop()
 				+ ((sym.conv || []).length ? ' · ' + sym.conv.map(function(c){ return host.labelOf(c.cls); }).join(', ') : '') : '';
-			var W = sym.w = sym.kind === 'class' || sym.kind === 'method' ? 140
+			var W = sym.w = sym.kind === 'class' || sym.kind === 'method' ? 140 : sym.kind === 'fitting' ? 110
 				: sym.kind === 'pipe' ? Math.max(110, 7 * pipeLabel.length + 20)
 				: Math.max(90, 8 * paramLabel.length + 24);
 			var H = sym.h = sym.kind === 'pipe' || sym.kind === 'param' ? 34 : 40;
 
 			var g = document.createElementNS(NS, 'g');
 			g.setAttribute('class', 'ate-editor-symbol ate-editor-' + (sym.kind === 'param' ? 'parameter' : sym.kind));
-			g.setAttribute('data-class', host.nameOf(keyObj));
+			g.setAttribute('data-class', key);
 			if(sym.kind === 'method') g.setAttribute('data-fn', host.nameOf(sym.fn));
 			// Lage nur im CSS (Layout), nicht am Element — das Dokument kennt keine Positionen
-			if(layout[host.nameOf(keyObj)])
+			if(layout[key])
 			{
-				sym.x = layout[host.nameOf(keyObj)].x; sym.y = layout[host.nameOf(keyObj)].y;
+				sym.x = layout[key].x; sym.y = layout[key].y;
 			}
-			var move = function(){ setLayout(sym, keyObj); };
+			var move = function(){ setLayout(sym, key); };
 			sym.__g = g;
 			move();
 			g.__sym = sym;
@@ -1395,15 +1445,18 @@
 			box.setAttribute('class', 'ate-editor-symbol-box');
 			box.setAttribute('width', W); box.setAttribute('height', H); box.setAttribute('rx', '8');
 			g.appendChild(box);
+			var title = sym.kind === 'fitting' ? 'fitting' : host.labelOf(subject);
 			var text = document.createElementNS(NS, 'text');
 			text.setAttribute('class', 'ate-editor-symbol-label');
 			text.setAttribute('x', W / 2); text.setAttribute('y', H / 2);
 			text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
 			text.textContent = sym.kind === 'method' ? host.labelOf(subject).split('.').pop()
-				: sym.kind === 'pipe' ? pipeLabel : sym.kind === 'param' ? paramLabel : host.labelOf(subject);
+				: sym.kind === 'pipe' ? pipeLabel : sym.kind === 'param' ? paramLabel : title;
 			g.appendChild(text);
 
-			var describe = commentOf(subject) || host.nameOf(subject);
+			var describe = sym.kind === 'fitting' ? 'connects ' + keyOf(sym.from).split('#').pop() + ' → '
+				+ keyOf(sym.to).split('#').pop() + ', 1:1 — blue in, green out'
+				: commentOf(subject) || host.nameOf(subject);
 			if(sym.kind === 'method')
 				describe = (params.length ? 'parameters: ' + params.map(function(p){ return host.labelOf(p).split('.').pop(); }).join(', ')
 					: 'no parameters') + (commentOf(subject) ? ' — ' + commentOf(subject) : '');
@@ -1417,7 +1470,7 @@
 				describe = 'distributor: green in (returns), blue out (parameters)' + ((sym.conv || []).length
 					? '; converts ' + sym.conv.map(function(c){ return host.labelOf(typeOf(c.cls, DOMAIN)) + ' → ' + host.labelOf(typeOf(c.cls, RANGE)); }).join(', ') : '');
 			var tip = document.createElementNS(NS, 'title');
-			tip.textContent = host.labelOf(subject) + ' — ' + describe;
+			tip.textContent = title + ' — ' + describe;
 			g.appendChild(tip);
 
 			if(sym.kind === 'class')
@@ -1458,6 +1511,11 @@
 				pplus.setAttribute('width', '20'); pplus.setAttribute('height', '20');
 				pplus.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
 				g.appendChild(pplus);
+			}
+			else if(sym.kind === 'fitting')
+			{
+				g.appendChild(portDot('ate-editor-param', 'param', 0, W / 2, 0, 'in (from ' + keyOf(sym.from).split('#').pop() + ')', sym, frame));
+				g.appendChild(portDot('ate-editor-return', 'return', 0, W / 2, H, 'out (to ' + keyOf(sym.to).split('#').pop() + ')', sym, frame));
 			}
 			else if(sym.kind === 'param')
 			{
@@ -1503,7 +1561,7 @@
 			var XHTML = 'http://www.w3.org/1999/xhtml';
 			var div = document.createElementNS(XHTML, 'div');
 			div.setAttribute('class', 'ate-editor-symbol-info-box');
-			var b = document.createElementNS(XHTML, 'b'); b.textContent = host.labelOf(subject);
+			var b = document.createElementNS(XHTML, 'b'); b.textContent = title;
 			var sp = document.createElementNS(XHTML, 'span'); sp.textContent = describe;
 			div.appendChild(b); div.appendChild(sp);
 			info.appendChild(div);
@@ -1582,9 +1640,9 @@
 			}
 			return st;
 		};
-		var setLayout = function(sym, subject)
+		var setLayout = function(sym, key)
 		{
-			layout[host.nameOf(subject)] = { x: sym.x, y: sym.y };
+			layout[key] = { x: sym.x, y: sym.y };
 			var st = styleNode(); if(st) st.textContent = layoutCSS();
 		};
 		var saveLayout = function()
@@ -1625,8 +1683,12 @@
 		// Was im Editor steht (Klassen, Exemplare, Pipes, Leitungen) — Bedeutung, nicht
 		// Aussehen. Bis der Modus trace ins Dokument schreibt, in localStorage gehalten.
 		var MODEL = function(){ return 'anttree.model.' + me.getName(); };
-		var keyOf = function(sym){ return host.nameOf(sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj
-			: sym.kind === 'param' ? sym.pinst[0] : sym.inst); };
+		var keyOf = function(sym)
+		{
+			if(sym.kind === 'fitting') return 'fitting ' + keyOf(sym.from) + ' -> ' + keyOf(sym.to);
+			return host.nameOf(sym.kind === 'class' ? sym.cls : sym.kind === 'pipe' ? sym.obj
+				: sym.kind === 'param' ? sym.pinst[0] : sym.inst);
+		};
 		var restoring = false;
 		var saveModel = function()
 		{
@@ -1640,7 +1702,13 @@
 					{ return { inst: keyOf(x), fn: host.nameOf(x.fn), cls: keyOf(x.parent) }; }),
 				params:  symbols.filter(function(x){ return x.kind === 'param'; }).map(function(x)
 					{ return { key: keyOf(x), method: keyOf(x.parent), index: x.index }; }),
-				wires:   wires.map(function(w)
+				fittings: symbols.filter(function(x){ return x.kind === 'fitting'; }).map(function(x)
+					{
+						var out = wires.filter(function(w){ return w.a.sym === x; })[0];
+						return { from: keyOf(x.from), to: keyOf(x.to), event: out ? out.event : 'onFinish' };
+					}),
+				// Leitungen eines Fittings entstehen mit ihm — nicht doppelt halten
+				wires:   wires.filter(function(w){ return w.a.sym.kind !== 'fitting' && w.b.sym.kind !== 'fitting'; }).map(function(w)
 					{ return { a: { key: keyOf(w.a.sym), port: w.a.port, index: w.a.index },
 					           b: { key: keyOf(w.b.sym), port: w.b.port, index: w.b.index }, event: w.event }; })
 			};
@@ -1661,13 +1729,17 @@
 				if(bykey[uri]) return;
 				var c = get(uri);
 				if(!c) { console.warn('[Editor] Klasse nicht im Netz:', uri); return; }
-				var sym = { kind: 'class', cls: c, x: 60, y: 90 };
+				// Lage nur, wenn das Layout keine hat (gespeichert wird erst nach dem Verschieben):
+				// gestaffelt wie beim Anlegen, sonst laegen alle aufeinander
+				var n = symbols.filter(function(x){ return x.kind === 'class'; }).length;
+				var sym = { kind: 'class', cls: c, x: 60, y: 90 + n * 160 };
 				symbols.push(sym); draw(sym); bykey[uri] = sym;
 			});
 			(model.pipes || []).forEach(function(uri)
 			{
 				if(bykey[uri]) return;
-				var sym = { kind: 'pipe', obj: host.newInstance(PIPE, me, null, uri), x: 420, y: 90 };
+				var k = symbols.filter(function(x){ return x.kind === 'pipe'; }).length;
+				var sym = { kind: 'pipe', obj: host.newInstance(PIPE, me, null, uri), x: 420 + k * 140, y: 90 };
 				symbols.push(sym); draw(sym); bykey[uri] = sym;
 			});
 			(model.converters || []).forEach(function(pc)
@@ -1678,6 +1750,11 @@
 					if((ps.conv || []).some(function(x){ return host.nameOf(x.inst) === c.inst; })) return;
 					var cls = get(c.cls); if(cls) addConverter(ps, cls, c.inst);
 				});
+			});
+			(model.fittings || []).forEach(function(fm)
+			{
+				var f = makeFitting(bykey[fm.from], bykey[fm.to], fm.event);
+				if(f) bykey[keyOf(f)] = f;
 			});
 			(model.methods || []).forEach(function(m)
 			{
@@ -1796,6 +1873,15 @@
 					lines.push('    </' + mt + '>');
 				});
 				lines.push('  </' + ct + '>');
+			});
+			// Fittings: anonym, nur ihre beiden Verbindungen
+			symbols.filter(function(x){ return x.kind === 'fitting'; }).forEach(function(f)
+			{
+				var out = wires.filter(function(w){ return w.a.sym === f; })[0];
+				lines.push('  <pedl:fitting>');
+				lines.push('    <pedl:pipe_out rdf:resource="' + esc(keyOf(f.from)) + '"/>');
+				lines.push('    <pedl:pipe_in pedl:event="' + esc(out && out.event || 'onFinish') + '" rdf:resource="' + esc(keyOf(f.to)) + '"/>');
+				lines.push('  </pedl:fitting>');
 			});
 			lines.push('</ate:willBeRealizedBy>');
 			var decl = Object.keys(prefixes).map(function(ns){ return '  xmlns:' + prefixes[ns] + '="' + esc(ns) + '"'; }).join('\n');

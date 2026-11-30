@@ -557,6 +557,46 @@
  	}
  	);
 
+	/*
+	*	pedl:fitting (STW, 2026-11-30) — das Verbindungsstueck zwischen zwei Pipes. Eine
+	*	Pipe bleibt neutral und verteilt 1:n; das Fitting verbindet genau 1:1, hat einen
+	*	Eingang und einen Ausgang und ist anonym — nur ein Subjekt mit
+	*	  <pedl:pipe_out rdf:resource="A"/>                     (liest aus Pipe A)
+	*	  <pedl:pipe_in pedl:event="onFinish" rdf:resource="B"/> (speist Pipe B)
+	*	Dieselbe Form wie ein Methodenexemplar mit einem Parameter: Pipe A sieht einen
+	*	gewoehnlichen Ausgang, Pipe B eine gewoehnliche Quelle. Es wandelt nichts —
+	*	Wandler gehoeren in die Pipe. Im Editor entsteht es, wenn man Pipe an Pipe setzt.
+	*/
+	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
+	1,
+	'http://www.w3.org/2006/05/pedl-lib#Class',
+	'http://www.w3.org/2006/05/pedl-lib#fitting',
+	'pedl:fitting',
+	'connects one pipe to another, 1:1 — one inlet, one outlet, anonymous',
+	'http://www.w3.org/2006/05/pedl-lib#Class');
+
+	de.auster_gmbh.semanticelement.semantic_web.setBehavior(2,
+	function(som)
+	{
+		var mysom = som;
+		var carried = null;   // Typ dessen, was zuletzt durchkam — vorher neutral (null)
+
+		mysom.currentObject.getDatatype = function() { return carried; };
+
+		// Pipe A ruft den Ausgang; weiter geht es ueber das Ereignis, an dem pipe_in haengt
+		mysom.currentObject.onActivate = function(type, message)
+		{
+			var req = message && message.getRequester ? message.getRequester() : null;
+			if(req && req.getDatatype) carried = req.getDatatype() || carried;
+			var ctx = message && message.getContext ? message.getContext() : null;
+			if(typeof mysom.currentObject.onFinish === 'function')
+				mysom.currentObject.onFinish('*',
+					new de.auster_gmbh.library.tools.eventObject('onFinish', mysom.currentObject, ctx));
+			else
+				console.warn('[fitting] kein pipe_in — die Daten enden hier');
+		};
+	});
+
 	// pipe_in and pipe_out range = pedl:pipe — set here because pedl:pipe must exist first
 	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
 	'http://www.w3.org/2006/05/pedl-lib#pipe_in',
