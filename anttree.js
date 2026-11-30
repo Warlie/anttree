@@ -3085,6 +3085,13 @@
 	'ate:SPARQL.getResult',
 	'',
 	'http://www.w3.org/2006/05/pedl-lib#Object_Function');
+
+	// Getter (STW, 2026-11-30): liefert etwas, was genau, ist noch offen — in qPortal
+	// vermutlich ein RST. Bis dahin rdfs:Resource; owl:Nothing waere hier falsch.
+	de.auster_gmbh.semanticelement.semantic_web.setIDGraph(
+	'http://www.auster-gmbh.de/2010/08/anttree-lib#SPARQL.getResult',
+	'http://www.w3.org/2006/05/pedl-lib#fm_out',
+	'http://www.w3.org/2000/01/rdf-schema#Resource' );
 	
 	de.auster_gmbh.semanticelement.semantic_web.createFullBagEntry(
 	1,
