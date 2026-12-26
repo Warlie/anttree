@@ -1,6 +1,11 @@
 <?xml version='1.0' encoding="ISO-8859-1"?>
-<indextree xmlns="http://www.trscript.de/tree">
+<indextree xmlns="http://www.trscript.de/tree"
+           xmlns:desc="http://www.trscript.de/2026/pedl-desc">
 <final name="home" value="Anttree Editor">
+	<desc:text>Anttree: Visualisierung, Editor und grafische Oberflaeche zu qPortal. Zeigt Ontologien (Themen, Definitionen, PEDL), die es ueber ?i=__system&amp;modus=ONTOLOGY bezieht - welche es gibt, sagt der Intern-Ast ontologies. Haelt selbst nichts: Beschreibungen und Kommunikation liegen in qPortal.</desc:text>
+	<desc:parameter>onto = Liste von Ontologie-URIs, durch Komma getrennt; erst die Definition, dann die Zugehoerigkeit (etwa @registry_surface_system vor einer .pedl)</desc:parameter>
+	<desc:delivers>eine SVG-Oberflaeche, die nur ein Browser ausfuehrt</desc:delivers>
+	<desc:tricky>Laeuft nur im Browser. Ueber das Schluesselloch ist hier nichts zu holen - dort sind die Ontologien selbst die Auskunft.</desc:tricky>
 	<template>
 		<main case_folding="0" doctype="XML" doctype_out="XML" output_doc="anttree/template/anttree_layout.svg;output:one;modus:std">anttree/template/anttree_layout.svg</main>
 	</template>
